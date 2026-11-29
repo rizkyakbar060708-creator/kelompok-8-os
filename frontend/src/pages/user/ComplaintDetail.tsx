@@ -386,6 +386,43 @@ function ComplaintDetail() {
                       selesai: complaint.resolved_at,
                     }}
                   />
+
+                  {/* Garis sobekan horizontal yang serasi dengan garis sobekan
+                       vertikal tiket: memisahkan progres dari rincian laporan. */}
+                  <div className="tk-divider" />
+
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600">
+                    <span className="inline-flex items-center gap-2">
+                      <ClipboardList size={15} className="shrink-0 text-slate-500" />
+                      <span className={`glass-pill gap-1.5 px-3 py-1.5 text-xs font-semibold ${priorityTones[complaint.priority]}`}>
+                        Prioritas {priorityLabels[complaint.priority]}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Calendar size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
+                      Diperbarui {formatDate(complaint.updated_at)}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-semibold tracking-tight text-slate-900">
+                      Deskripsi
+                    </h3>
+                    <p className="mt-2 text-sm leading-7 whitespace-pre-line min-w-0 break-words text-slate-600">
+                      {complaint.description}
+                    </p>
+                  </div>
+
+                  {/* Foto sebagai lampiran di dalam tiket, hanya bila ada. */}
+                  {complaint.image && (
+                    <div className="mt-3">
+                      <img
+                        src={resolveMediaUrl(complaint.image) ?? ""}
+                        alt={`Foto pengaduan: ${complaint.title}`}
+                        className="relative w-full max-h-[24rem] rounded-2xl object-cover"
+                      />
+                    </div>
+                  )}
                 </div>
               </article>
             </div>
@@ -421,8 +458,9 @@ function ComplaintDetail() {
               lama yang dibuat sebelum field ini ada, jadi dicek truthy.
               resolveMediaUrl mengubah "/media/..." menjadi URL absolut ke
               origin backend; tanpa itu browser akan mencarinya di origin
-              frontend dan mendapat 404. */}
-          {complaint.image && (
+              frontend dan mendapat 404. Untuk FASILITAS foto sudah ditampilkan
+              di dalam tiket, jangan tampilkan di kartu terpisah. */}
+          {complaint.category !== "FASILITAS" && complaint.image && (
             <Card className="relative overflow-hidden">
               <img
                 src={resolveMediaUrl(complaint.image) ?? ""}
@@ -432,37 +470,41 @@ function ComplaintDetail() {
             </Card>
           )}
 
-          <Card className="relative overflow-hidden">
-            <span className="orb -bottom-12 -left-10 h-36 w-36 bg-blue-400/20" />
+          {/* Untuk FASILITAS prioritas, diperbarui, dan deskripsi sudah ditampilkan
+               di dalam tiket, jangan tampilkan di kartu terpisah. */}
+          {complaint.category !== "FASILITAS" && (
+            <Card className="relative overflow-hidden">
+              <span className="orb -bottom-12 -left-10 h-36 w-36 bg-blue-400/20" />
 
-            <div className="relative space-y-5">
-              {/* glass-pill, bukan glass-chip: chip itu resep untuk ikon tunggal
-                  dalam kotak persegi (display:grid), sedangkan yang di sini baris
-                  ikon + teks. */}
-              <div className="flex flex-wrap gap-2">
-                <span
-                  className={`glass-pill gap-1.5 px-3 py-1.5 text-xs font-semibold ${priorityTones[complaint.priority]}`}
-                >
-                  <ClipboardList size={13} />
-                  Prioritas {priorityLabels[complaint.priority]}
-                </span>
+              <div className="relative space-y-5">
+                {/* glass-pill, bukan glass-chip: chip itu resep untuk ikon tunggal
+                    dalam kotak persegi (display:grid), sedangkan yang di sini baris
+                    ikon + teks. */}
+                <div className="flex flex-wrap gap-2">
+                  <span
+                    className={`glass-pill gap-1.5 px-3 py-1.5 text-xs font-semibold ${priorityTones[complaint.priority]}`}
+                  >
+                    <ClipboardList size={13} />
+                    Prioritas {priorityLabels[complaint.priority]}
+                  </span>
 
-                <span className="glass-pill gap-1.5 border-slate-200 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-600">
-                  Diperbarui {formatDate(complaint.updated_at)}
-                </span>
+                  <span className="glass-pill gap-1.5 border-slate-200 bg-white/70 px-3 py-1.5 text-xs font-semibold text-slate-600">
+                    Diperbarui {formatDate(complaint.updated_at)}
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-semibold tracking-tight text-slate-900">
+                    Deskripsi
+                  </h3>
+
+                  <p className="mt-2 text-sm leading-7 whitespace-pre-line text-slate-600">
+                    {complaint.description}
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <h3 className="text-base font-semibold tracking-tight text-slate-900">
-                  Deskripsi
-                </h3>
-
-                <p className="mt-2 text-sm leading-7 whitespace-pre-line text-slate-600">
-                  {complaint.description}
-                </p>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          )}
 
           {/* Panel banding dirender untuk pemilik laporan saja; komponennya
               sendiri yang memeriksa pemilik dan kondisi tombolnya. */}

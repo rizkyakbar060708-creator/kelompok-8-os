@@ -1052,7 +1052,12 @@ Aturan:
   berisi chip "Fasilitas" + sub-kategori, judul, lokasi, tanggal, `StatusBadge`,
   dan jalur progres 3 langkah (`TicketProgress`, §7.6) dengan tanggal
   `created_at` di bawah "Dikirim" dan `resolved_at` di bawah "Selesai" (hanya
-  bila ada). Akademik dan Keamanan tetap `Card` biasa.
+  bila ada). Di bawah jalur progres, garis sobekan horizontal memisahkan
+  rincian laporan: chip prioritas (`priorityTones`/`priorityLabels` + `glass-pill`),
+  chip "Diperbarui …", judul kecil "Deskripsi" + teks, dan lampiran foto
+  (hanya bila `complaint.image` ada, `resolveMediaUrl` + `alt` deskriptif).
+  Kartu foto dan kartu deskripsi terpisah hanya untuk kategori non-FASILITAS
+  (Akademik dan Keamanan tetap `Card` biasa).
 
 ### 8.6 Pola profil (`Profile`)
 
