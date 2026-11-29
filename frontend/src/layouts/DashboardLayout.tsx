@@ -28,6 +28,7 @@ import { useState, type CSSProperties } from "react"
 
 import Reveal from "../components/ui/Reveal"
 import RevealList, { RevealItem } from "../components/ui/RevealList"
+import UniskaBackground from "../components/ui/UniskaBackground"
 
 import { useComplaintSummary, ComplaintSummaryProvider } from "../contexts/ComplaintSummaryContext"
 import { useAuth } from "../contexts/AuthContext"
@@ -182,9 +183,27 @@ function DashboardLayoutShell() {
     navigate("/login")
   }
 
+  // Latar UNISKA hanya tampil di halaman daftar pengaduan (rute statis
+  // kategori), bukan di create/detail/dashboard/admin/profil/denah/lost-found.
+  // Anak langsung root app-shell (sebelah konten, seperti LandingPage) supaya
+  // position:fixed-nya menempel ke viewport — backdrop-filter di leluhur
+  // (.glass-nav dst.) akan menjadikan position:fixed menempel ke kotak leluhur
+  // kalau diletakkan di dalamnya (bug yang sama dengan Navbar).
+  const isComplaintsList = [
+    "/complaints",
+    "/complaints/keamanan",
+    "/complaints/fasilitas",
+    "/complaints/akademik",
+  ].includes(location.pathname)
+
   return (
-    <div className="app-shell relative overflow-x-hidden">
+    <div className={`app-shell${isComplaintsList ? " app-shell-scene" : ""} relative overflow-x-hidden`}>
       <div className="orb fixed right-[-9rem] top-[-8rem] h-[28rem] w-[28rem] bg-blue-500/30" />
+      <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
+      <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
+      <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
+      <div className="orb fixed left-[12%] top-[58%] h-[18rem] w-[18rem] bg-cyan-400/20" />
+      {isComplaintsList && <UniskaBackground />}
       <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
       <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
       <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
