@@ -628,8 +628,14 @@ article.glass-card.glass-card-hover.group.rounded-2xl.p-5
 Props: `id`, `title`, `category`, `location`, `date`, `status`, dan opsional
 `reporter?: string | null`.
 
+- **Komponen jalur progres bersama:** `TicketProgress` (diekspor bernama dari
+  `FacilityComplaintCard.tsx`) dipakai oleh kartu daftar dan halaman detail
+  Fasilitas. Helper `getSteps`/`StepNode` tidak diekspor (aturan
+  react-refresh: file komponen hanya mengekspor komponen).
 - Chevron bergeser `translate-x-0.5` saat card di-hover.
 - Ikon meta selalu `size={16}` dengan warna `text-slate-500`.
+
+### 7.6.1 Tiket perbaikan (`FacilityComplaintCard`)
 
 ### 7.6.1 Tiket perbaikan (`FacilityComplaintCard`)
 
@@ -1040,6 +1046,13 @@ Aturan:
   tampil untuk role yang tidak punya panel tindak lanjut.
 - Penutupan tombol mengikuti hak role: admin selalu, mahasiswa hanya miliknya yang masih
   `PENDING`. Staf tidak pernah melihat tombol ini.
+- **Kategori FASILITAS berubah bentuk:** bagian atas detail menggantikan `Card`
+  judul dengan bentuk tiket perbaikan (`tk-wrap tk-static`) yang serasi dengan
+  kartu daftar: stub nomor tiket (`#` + id, format 3 digit) + barcode, badan
+  berisi chip "Fasilitas" + sub-kategori, judul, lokasi, tanggal, `StatusBadge`,
+  dan jalur progres 3 langkah (`TicketProgress`, §7.6) dengan tanggal
+  `created_at` di bawah "Dikirim" dan `resolved_at` di bawah "Selesai" (hanya
+  bila ada). Akademik dan Keamanan tetap `Card` biasa.
 
 ### 8.6 Pola profil (`Profile`)
 

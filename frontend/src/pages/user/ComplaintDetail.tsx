@@ -4,12 +4,15 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardList,
+  Cog,
+  Ghost,
   LoaderCircle,
   MapPin,
   Save,
   Trash2,
   TriangleAlert,
   User,
+  Wrench,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
@@ -19,11 +22,13 @@ import StatusBadge from "../../components/ui/StatusBadge"
 import Card from "../../components/ui/Card"
 import Reveal from "../../components/ui/Reveal"
 import AppealSection from "../../components/complaint/AppealSection"
+import { TicketProgress } from "../../components/complaint/FacilityComplaintCard"
 import { useAuth } from "../../contexts/AuthContext"
 import { useComplaintSummary } from "../../contexts/ComplaintSummaryContext"
 import {
   deleteComplaint,
   getComplaintDetail,
+  subCategoryLabel,
   updateComplaint,
   type Complaint,
 } from "../../services/complaintService"
@@ -306,31 +311,111 @@ function ComplaintDetail() {
         </div>
       ) : (
         <Reveal className="space-y-6">
-          <Card className="relative overflow-hidden">
-            <span className="orb -right-12 -top-12 h-44 w-44 bg-indigo-400/25" />
+          {complaint.category === "FASILITAS" ? (
+            <div
+              className={`tk-wrap tk-static max-sm:[--tk-stub:4.5rem]`}
+              data-status={complaint.status}
+            >
+              <article className="cat-card cat-fasilitas glass-card tk-card">
+                {/* Gir besar sebagai hiasan latar; berputar terus saat Diproses */}
+                <Cog className="tk-watermark" size={120} strokeWidth={1.25} aria-hidden="true" />
 
-            <div className="relative flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0">
-                <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                  {complaint.title}
-                </h2>
-
-                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
-                  <span className="inline-flex items-center gap-2">
-                    <MapPin size={16} className="text-slate-500" />
-                    {facilityName} · {location}
+                <div className="tk-stub">
+                  <span className="cat-icon h-10 w-10 rounded-xl">
+                    <Wrench size={18} aria-hidden="true" />
                   </span>
 
-                  <span className="inline-flex items-center gap-2">
-                    <Calendar size={16} className="text-slate-500" />
-                    Dibuat {formatDate(complaint.created_at)}
-                  </span>
+                  <div className="text-center">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-700/80">
+                      Tiket
+                    </p>
+                    <p className="mt-0.5 text-lg font-bold tabular-nums tracking-tight text-slate-900">
+                      {`#${String(complaint.id).padStart(3, "0")}`}
+                    </p>
+                  </div>
+
+                  <span className="tk-barcode" aria-hidden="true" />
                 </div>
-              </div>
 
-              <StatusBadge status={complaint.status} />
+                <div className="tk-body">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                          <Wrench size={11} aria-hidden="true" />
+                          Fasilitas
+                        </span>
+
+                        {complaint.sub_category && (
+                          <span className="text-xs font-medium text-slate-500">
+                            {subCategoryLabel(complaint.sub_category)}
+                          </span>
+                        )}
+
+                        {complaint.is_anonymous && !complaint.reporter && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+                            <Ghost size={11} aria-hidden="true" />
+                            Anonim
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="mt-1.5 font-semibold tracking-tight text-slate-900">
+                        {complaint.title}
+                      </h3>
+                    </div>
+
+                    <StatusBadge status={complaint.status} />
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
+                      {facilityName} · {location}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Calendar size={15} className="shrink-0 text-slate-500" aria-hidden="true" />
+                      Dibuat {formatDate(complaint.created_at)}
+                    </span>
+                  </div>
+
+                  <TicketProgress
+                    status={complaint.status}
+                    dates={{
+                      dikirim: complaint.created_at,
+                      selesai: complaint.resolved_at,
+                    }}
+                  />
+                </div>
+              </article>
             </div>
-          </Card>
+          ) : (
+            <Card className="relative overflow-hidden">
+              <span className="orb -right-12 -top-12 h-44 w-44 bg-indigo-400/25" />
+
+              <div className="relative flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                    {complaint.title}
+                  </h2>
+
+                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+                    <span className="inline-flex items-center gap-2">
+                      <MapPin size={16} className="text-slate-500" />
+                      {facilityName} · {location}
+                    </span>
+
+                    <span className="inline-flex items-center gap-2">
+                      <Calendar size={16} className="text-slate-500" />
+                      Dibuat {formatDate(complaint.created_at)}
+                    </span>
+                  </div>
+                </div>
+
+                <StatusBadge status={complaint.status} />
+              </div>
+            </Card>
+          )}
 
           {/* image bisa null (tidak diunggah) atau string kosong untuk pengaduan
               lama yang dibuat sebelum field ini ada, jadi dicek truthy.

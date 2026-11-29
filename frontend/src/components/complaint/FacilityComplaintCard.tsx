@@ -17,6 +17,14 @@ interface Step {
   line?: LineState
 }
 
+// Tanggal opsional yang ditampilkan di bawah langkah progres. Hanya fakta nyata
+// dari API (created_at dan resolved_at); jangan mengarang tanggal untuk
+// "Diproses"/"Ditinjau".
+interface TicketProgressDates {
+  dikirim?: string | null
+  selesai?: string | null
+}
+
 // Jalur progres tiket. Hanya empat status backend yang dipetakan di sini;
 // tidak ada fakta baru yang dikarang (mis. tanggal tiap tahap) karena API tidak
 // mengirimnya. Ditolak berhenti di "Ditinjau": laporan memang sudah dilihat
@@ -59,6 +67,49 @@ function StepNode({ state, spinning }: { state: StepState; spinning: boolean }) 
   return null
 }
 
+// Jalur progres progres tiket. Digunakan bersama oleh kartu daftar
+// (FacilityComplaintCard) dan halaman detail (ComplaintDetail). Prop dates
+// opsional: di daftar tidak diisi sehingga tampilan identik seperti sebelum;
+// di detail tanggal dikirim (created_at) dan selesai (resolved_at) ditampilkan
+// bila tersedia.
+export function TicketProgress({
+  status,
+  dates,
+}: {
+  status: ComplaintStatus
+  dates?: TicketProgressDates
+}) {
+  const steps = getSteps(status)
+
+  return (
+    <ol className="tk-track" aria-label="Progres pengaduan">
+      {steps.map((step, index) => (
+        <li
+          key={step.label}
+          className="tk-step"
+          data-state={step.state}
+          aria-current={step.state === "active" ? "step" : undefined}
+          style={{ "--tk-i": index } as CSSProperties}
+        >
+          {step.line && (
+            <span className="tk-line" data-state={step.line} aria-hidden="true" />
+          )}
+          <span className="tk-node">
+            <StepNode state={step.state} spinning={status === "IN_PROGRESS"} />
+          </span>
+          <span className="tk-label">{step.label}</span>
+          {step.state === "done" && dates?.dikirim && (
+            <span className="tk-date-done">{dates.dikirim}</span>
+          )}
+          {step.state === "done" && dates?.selesai && (
+            <span className="tk-date-done">{dates.selesai}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 // Kartu pengaduan kategori Fasilitas: bentuk TIKET PERBAIKAN. Stub di kiri
 // berisi nomor dan barcode, dipisah garis sobekan bertakik dari badan tiket.
 // Di badan ada jalur progres tiga langkah yang terisi sesuai status.
@@ -78,7 +129,6 @@ function FacilityComplaintCard({
   isAnonymous = false,
 }: ComplaintCardProps) {
   const subLabel = subCategoryLabel(subCategory ?? null)
-  const steps = getSteps(status)
   const ticketNumber = `#${String(id).padStart(3, "0")}`
 
   return (
@@ -153,25 +203,7 @@ function FacilityComplaintCard({
             )}
           </div>
 
-          <ol className="tk-track" aria-label="Progres pengaduan">
-            {steps.map((step, index) => (
-              <li
-                key={step.label}
-                className="tk-step"
-                data-state={step.state}
-                aria-current={step.state === "active" ? "step" : undefined}
-                style={{ "--tk-i": index } as CSSProperties}
-              >
-                {step.line && (
-                  <span className="tk-line" data-state={step.line} aria-hidden="true" />
-                )}
-                <span className="tk-node">
-                  <StepNode state={step.state} spinning={status === "IN_PROGRESS"} />
-                </span>
-                <span className="tk-label">{step.label}</span>
-              </li>
-            ))}
-          </ol>
+          <TicketProgress status={status} />
 
           <Link
             to={`/complaints/${id}`}

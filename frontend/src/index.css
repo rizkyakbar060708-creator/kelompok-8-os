@@ -1321,6 +1321,43 @@
     color: rgba(59, 130, 246, 0.13);
   }
 
+  /* Detak detail bukan tautan: matikan semua hover tiket agar kartu tidak
+     angkat/miring. Spesifisitas lebih tinggi dari aturan hover daftar, jadi
+     tidak mengubah tampilan kartu di daftar. */
+  .tk-wrap.tk-static:hover {
+    transform: none;
+    box-shadow:
+      0 22px 44px -28px rgba(49, 46, 129, 0.34),
+      0 8px 18px -14px rgba(49, 46, 129, 0.22);
+  }
+
+  .tk-static .tk-card:hover .tk-stub {
+    transform: none;
+  }
+
+  .tk-static .tk-card:hover .tk-body {
+    transform: none;
+    border-left-color: rgba(99, 102, 241, 0.35);
+  }
+
+  .tk-static .tk-card:hover .tk-barcode::after {
+    opacity: 0;
+    animation: none;
+  }
+
+  .tk-static .tk-card:hover .tk-watermark {
+    animation: none;
+  }
+
+  /* Tanggal di bawah langkah "done" di halaman detail tiket. */
+  .tk-date-done {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
   /* --- Jalur progres ------------------------------------------------------ */
 
   .tk-track {
@@ -1515,7 +1552,9 @@
   .cat-icon,
   .cat-icon::after,
   .tk-card:hover .tk-barcode::after,
+  .tk-static .tk-card:hover .tk-barcode::after,
   .tk-card:hover .tk-watermark,
+  .tk-static .tk-card:hover .tk-watermark,
   .tk-wrap[data-status="IN_PROGRESS"] .tk-watermark,
   .tk-step .tk-node::after,
   .tk-line::after,
@@ -1524,8 +1563,11 @@
   }
 
   .tk-wrap:hover,
+  .tk-wrap.tk-static:hover,
   .tk-card:hover .tk-stub,
+  .tk-static .tk-card:hover .tk-stub,
   .tk-card:hover .tk-body,
+  .tk-static .tk-card:hover .tk-body,
   .cat-card.cat-akademik:hover .cat-icon {
     transform: none !important;
   }
