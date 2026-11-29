@@ -13,8 +13,7 @@ import { useEffect, useState } from "react"
 
 import ComplaintCard from "../../components/complaint/ComplaintCard"
 import EmptyState from "../../components/ui/EmptyState"
-import Reveal from "../../components/ui/Reveal"
-import RevealList, { RevealItem } from "../../components/ui/RevealList"
+import { motion, useReducedMotion } from "motion/react"
 import { useAuth } from "../../contexts/AuthContext"
 import {
   getComplaints,
@@ -29,6 +28,7 @@ import {
 } from "../../utils/categoryConfig"
 import { getFacilities } from "../../services/facilityService"
 import { joinFacilities, type ComplaintRow } from "../../utils/complaintStats"
+import { REVEAL_OFFSET_Y, revealTransition } from "../../lib/motion"
 import { STAFF } from "../../utils/roles"
 
 type Status = Complaint["status"] | "all"
@@ -122,6 +122,7 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
   // (filter pencarian, hasil scroll) tidak ikut hilang setiap kali user
   // menekan tombol muat ulang.
   const [retryKey, setRetryKey] = useState(0)
+  const reducedMotion = useReducedMotion()
 
   // Staf memakai halaman ini untuk menindaklanjuti laporan orang lain, bukan
   // untuk melapor, jadi tombol buat pengaduan disembunyikan dari sana.
@@ -269,7 +270,7 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <Reveal as="section" className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end" delay={0}>
+      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow mb-2">
             {category ? "Kategori" : "Daftar laporan"}
@@ -308,7 +309,7 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
             Buat Pengaduan
           </Link>
         )}
-      </Reveal>
+      </section>
 
       <div className="glass-panel flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center">
         <div className="relative flex-1">
@@ -472,9 +473,9 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
           )}
 
           {!error && filteredComplaints.length > 0 ? (
-            <RevealList as="section" className="grid gap-4 lg:grid-cols-2">
-              {filteredComplaints.map((complaint) => (
-                <RevealItem key={complaint.id}>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {filteredComplaints.map((complaint) => {
+                const card = (
                   <ComplaintCard
                     id={complaint.id}
                     title={complaint.title}
@@ -493,9 +494,29 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
                     reporter={complaint.reporter_username}
                     isAnonymous={complaint.is_anonymous}
                   />
-                </RevealItem>
-              ))}
-            </RevealList>
+                )
+                // prefers-reduced-motion: konten langsung tampil tanpa animasi.
+                if (reducedMotion) {
+                  return (
+                    <div key={complaint.id} className="h-full">
+                      <div className="h-full">{card}</div>
+                    </div>
+                  )
+                }
+                return (
+                  <motion.div
+                    key={complaint.id}
+                    className="h-full"
+                    initial={{ opacity: 0, y: REVEAL_OFFSET_Y }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={revealTransition()}
+                    viewport={{ once: true, amount: 0.15 }}
+                  >
+                    <div className="h-full">{card}</div>
+                  </motion.div>
+                )
+              })}
+            </div>
           ) : !error ? (
             <EmptyState
               icon={SearchX}
