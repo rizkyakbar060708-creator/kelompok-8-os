@@ -271,16 +271,24 @@ function Complaints({ category }: { category?: Complaint["category"] }) {
     <div className="mx-auto max-w-7xl space-y-6">
       <Reveal as="section" className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end" delay={0}>
         <div>
-          <p className="eyebrow mb-2">Daftar laporan</p>
+          <p className="eyebrow mb-2">
+            {category ? "Kategori" : "Daftar laporan"}
+          </p>
           <h1 className="page-title">
             {category
               ? `Pengaduan ${CATEGORY_CONFIG[category].label}`
               : "Pengaduan"}
           </h1>
           <p className="page-subtitle">
-            {canCreate
-              ? "Kelola dan pantau pengaduan fasilitas kamu."
-              : "Tinjau dan tindak lanjuti pengaduan yang masuk."}
+            {category === "FASILITAS"
+              ? "Pantau setiap tiket perbaikan fasilitas kampus dari dikirim sampai selesai."
+              : category === "AKADEMIK"
+                ? "Sampaikan kendala jadwal, nilai, dan pelayanan akademik kampus."
+                : category === "KEAMANAN"
+                  ? "Laporkan gangguan dan masalah keamanan di lingkungan kampus."
+                  : canCreate
+                    ? "Kelola dan pantau pengaduan fasilitas kamu."
+                    : "Tinjau dan tindak lanjuti pengaduan yang masuk."}
           </p>
         </div>
 

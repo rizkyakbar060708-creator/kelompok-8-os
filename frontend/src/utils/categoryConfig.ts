@@ -10,6 +10,9 @@ export interface CategoryConfig {
   // Chip tint di kartu kategori. Latar opak mengikuti pola CategoryBadge di
   // ComplaintCard (design.md §7.4): badge jangan memakai permukaan kaca.
   chipClassName: string;
+  // Kelas tema kartu (cat-*) yang diterapkan pada kartu generik agar kartu
+  // punya karakter visual per kategori sesuai mockup. Dipakai ComplaintCard.
+  themeClassName: string;
   // Warna segmen chart. Properti SVG tidak bisa memakai kelas Tailwind, jadi
   // hex ditulis eksplisit dan diselaraskan dengan tint badge.
   chartColor: string;
@@ -19,6 +22,7 @@ export const CATEGORY_CONFIG: Record<ComplaintCategory, CategoryConfig> = {
   FASILITAS: {
     label: "Fasilitas",
     chipClassName: "bg-indigo-100 text-indigo-700",
+    themeClassName: "cat-fasilitas",
     // Indigo dipilih juga karena sama dengan warna brand (btn-primary), jadi
     // kategori utama aplikasi mewakili identitas visualnya.
     chartColor: "#4f46e5",
@@ -26,11 +30,13 @@ export const CATEGORY_CONFIG: Record<ComplaintCategory, CategoryConfig> = {
   AKADEMIK: {
     label: "Akademik",
     chipClassName: "bg-emerald-100 text-emerald-700",
+    themeClassName: "cat-akademik",
     chartColor: "#059669",
   },
   KEAMANAN: {
     label: "Keamanan",
     chipClassName: "bg-amber-100 text-amber-700",
+    themeClassName: "cat-keamanan",
     chartColor: "#d97706",
   },
 };

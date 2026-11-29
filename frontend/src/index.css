@@ -1067,8 +1067,128 @@
     transform: rotate(-8deg) scale(1.1);
   }
 
+  /* --- KEAMANAN: siaga ---------------------------------------------------- */
+
+  .cat-keamanan {
+    --cat-accent: #f59e0b;
+    --cat-ink: #b45309;
+    --cat-rgb: 245, 158, 11;
+    --cat-from: #f59e0b;
+    --cat-to: #ea580c;
+  }
+
+  .cat-card.cat-keamanan {
+    border-color: rgba(251, 191, 36, 0.5);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 243, 214, 0.78) 0%,
+      rgba(255, 255, 255, 0.58) 60%
+    );
+  }
+
+  .cat-card.cat-keamanan:hover {
+    border-color: rgba(245, 158, 11, 0.7);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 238, 196, 0.88) 0%,
+      rgba(255, 255, 255, 0.68) 60%
+    );
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+      0 0 0 1px rgba(245, 158, 11, 0.18),
+      0 30px 58px -30px rgba(180, 83, 9, 0.5);
+  }
+
+  /* Tepi kiri bergaris diagonal ala pita peringatan + cahaya hangat di pojok */
+  .cat-card.cat-keamanan::after {
+    background:
+      repeating-linear-gradient(-45deg, #f59e0b 0 7px, #b45309 7px 14px) left top / 6px 100% no-repeat,
+      radial-gradient(120% 90% at 100% 0%, rgba(251, 191, 36, 0.22), transparent 60%);
+  }
+
+  .cat-card.cat-keamanan:hover .cat-icon {
+    animation: cat-wiggle 700ms var(--ease-liquid);
+  }
+
+  .cat-card.cat-keamanan:hover .cat-icon::after {
+    animation: cat-ping 1.5s ease-out infinite;
+  }
+
+  /* --- AKADEMIK: buku catatan -------------------------------------------- */
+
+  .cat-akademik {
+    --cat-accent: #10b981;
+    --cat-ink: #047857;
+    --cat-rgb: 16, 185, 129;
+    --cat-from: #10b981;
+    --cat-to: #14b8a6;
+  }
+
+  .cat-card.cat-akademik {
+    border-color: rgba(52, 211, 153, 0.5);
+    background: linear-gradient(
+      135deg,
+      rgba(220, 252, 238, 0.78) 0%,
+      rgba(255, 255, 255, 0.58) 60%
+    );
+  }
+
+  .cat-card.cat-akademik:hover {
+    border-color: rgba(16, 185, 129, 0.68);
+    background: linear-gradient(
+      135deg,
+      rgba(209, 250, 229, 0.88) 0%,
+      rgba(255, 255, 255, 0.68) 60%
+    );
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+      0 0 0 1px rgba(16, 185, 129, 0.16),
+      0 30px 58px -30px rgba(4, 120, 87, 0.5);
+  }
+
+  /* Lapisan: sudut terlipat, garis margin (di dalam padding kartu supaya tidak
+     memotong teks), lalu garis tulis. Ukuran sudut bertransisi saat hover. */
+  .cat-card.cat-akademik::after {
+    background:
+      linear-gradient(
+        225deg,
+        transparent 50%,
+        rgba(16, 185, 129, 0.4) 50%,
+        rgba(255, 255, 255, 0.9) 100%
+      ) right top / 26px 26px no-repeat,
+      linear-gradient(rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.22)) 0.8rem 0 / 1px 100% no-repeat,
+      repeating-linear-gradient(
+        180deg,
+        transparent 0 27px,
+        rgba(16, 185, 129, 0.14) 27px 28px
+      );
+    transition: background-size 420ms var(--ease-liquid);
+  }
+
+  .cat-card.cat-akademik:hover::after {
+    background-size: 44px 44px, 1px 100%, auto;
+  }
+
+  .cat-card.cat-akademik:hover .cat-icon {
+    transform: translateY(-3px) rotate(8deg) scale(1.08);
+  }
+
   @keyframes cat-grid-pan {
     to { background-position: 24px 24px; }
+  }
+
+  @keyframes cat-wiggle {
+    0% { transform: rotate(0); }
+    20% { transform: rotate(-14deg) scale(1.08); }
+    40% { transform: rotate(11deg) scale(1.08); }
+    60% { transform: rotate(-7deg); }
+    80% { transform: rotate(4deg); }
+    100% { transform: rotate(0); }
+  }
+
+  @keyframes cat-ping {
+    0% { transform: scale(1); opacity: 0.7; }
+    100% { transform: scale(1.65); opacity: 0; }
   }
 
   /* ==========================================================================
@@ -1390,6 +1510,8 @@
 
   /* Tiket Fasilitas + kartu fasilitas: gerak di-off saat reduced motion. */
   .cat-card::after,
+  .cat-card.cat-keamanan:hover .cat-icon::after,
+  .cat-card.cat-akademik:hover::after,
   .cat-icon,
   .cat-icon::after,
   .tk-card:hover .tk-barcode::after,
@@ -1403,7 +1525,13 @@
 
   .tk-wrap:hover,
   .tk-card:hover .tk-stub,
-  .tk-card:hover .tk-body {
+  .tk-card:hover .tk-body,
+  .cat-card.cat-akademik:hover .cat-icon {
     transform: none !important;
+  }
+
+  .cat-card.cat-keamanan:hover .cat-icon,
+  .cat-card.cat-keamanan:hover .cat-icon::after {
+    animation: none !important;
   }
 }
