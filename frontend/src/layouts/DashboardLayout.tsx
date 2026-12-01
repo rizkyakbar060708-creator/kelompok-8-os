@@ -26,9 +26,11 @@ import {
 } from "lucide-react"
 import { useState, type CSSProperties } from "react"
 
+import ClassroomBackground from "../components/ui/ClassroomBackground"
+import SecurityBackground from "../components/ui/SecurityBackground"
+import UniskaBackground from "../components/ui/UniskaBackground"
 import Reveal from "../components/ui/Reveal"
 import RevealList, { RevealItem } from "../components/ui/RevealList"
-import UniskaBackground from "../components/ui/UniskaBackground"
 
 import { useComplaintSummary, ComplaintSummaryProvider } from "../contexts/ComplaintSummaryContext"
 import { useAuth } from "../contexts/AuthContext"
@@ -169,6 +171,20 @@ function DashboardLayoutShell() {
 
   const activeRouteCategory = categoryForPath(location.pathname)
 
+  // Latar bergambar hanya untuk daftar pengaduan Akademik (ruang kelas) dan
+  // Keamanan (gedung Rektorat). Pembandingan path persis (bukan startsWith)
+  // supaya halaman lain tetap memakai latar bawaan, dan trailing slash tidak
+  // membuatnya lolos.
+  const currentPath = location.pathname.replace(/\/+$/, "")
+  const showClassroomScene = currentPath === categoryPath("AKADEMIK")
+  const showSecurityScene = currentPath === categoryPath("KEAMANAN")
+  // Halaman alur kerja (daftar Fasilitas dan buat pengaduan) memakai latar
+  // kampus UNISKA versi DIAM: tanpa animasi dan parallax, supaya ringan dan
+  // perhatian tetap pada alurnya.
+  const showUniskaStill =
+    currentPath === categoryPath("FASILITAS") || currentPath === "/complaints/create"
+  const showScene = showClassroomScene || showSecurityScene || showUniskaStill
+
   // Satu grup kategori terbuka dalam satu waktu. Inisialisasi dari route
   // aktif supaya masuk ke route kategori langsung membuka grupnya; key juga
   // dibawa di div pembungkus di bawah sehingga pindah antar route kategori
@@ -183,31 +199,28 @@ function DashboardLayoutShell() {
     navigate("/login")
   }
 
-  // Latar UNISKA hanya tampil di halaman daftar pengaduan (rute statis
-  // kategori), bukan di create/detail/dashboard/admin/profil/denah/lost-found.
-  // Anak langsung root app-shell (sebelah konten, seperti LandingPage) supaya
-  // position:fixed-nya menempel ke viewport — backdrop-filter di leluhur
-  // (.glass-nav dst.) akan menjadikan position:fixed menempel ke kotak leluhur
-  // kalau diletakkan di dalamnya (bug yang sama dengan Navbar).
-  const isComplaintsList = [
-    "/complaints",
-    "/complaints/keamanan",
-    "/complaints/fasilitas",
-    "/complaints/akademik",
-  ].includes(location.pathname)
-
   return (
-    <div className={`app-shell${isComplaintsList ? " app-shell-scene" : ""} relative overflow-x-hidden`}>
-      <div className="orb fixed right-[-9rem] top-[-8rem] h-[28rem] w-[28rem] bg-blue-500/30" />
-      <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
-      <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
-      <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
-      <div className="orb fixed left-[12%] top-[58%] h-[18rem] w-[18rem] bg-cyan-400/20" />
-      {isComplaintsList && <UniskaBackground />}
-      <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
-      <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
-      <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
-      <div className="orb fixed left-[12%] top-[58%] h-[18rem] w-[18rem] bg-cyan-400/20" />
+    // app-shell-scene: isolation agar latar (z-index -10) tidak jatuh di
+    // belakang background .app-shell, plus kaca sedikit lebih pekat supaya
+    // teks tetap terbaca di atas ilustrasi.
+    <div
+      className={`app-shell relative overflow-x-hidden ${showScene ? "app-shell-scene" : ""}`}
+    >
+      {/* Orb dilewati di scene bergambar: warna biru/ungu/pink/amber/cyan di
+          atas ilustrasi membuatnya keruh. */}
+      {!showScene && (
+        <>
+          <div className="orb fixed right-[-9rem] top-[-8rem] h-[28rem] w-[28rem] bg-blue-500/30" />
+          <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
+          <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
+          <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
+          <div className="orb fixed left-[12%] top-[58%] h-[18rem] w-[18rem] bg-cyan-400/20" />
+        </>
+      )}
+
+      {showClassroomScene && <ClassroomBackground />}
+      {showSecurityScene && <SecurityBackground />}
+      {showUniskaStill && <UniskaBackground still />}
 
       {sidebarOpen && (
         <button

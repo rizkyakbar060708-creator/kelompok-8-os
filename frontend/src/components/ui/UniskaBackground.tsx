@@ -13,6 +13,12 @@ import type { CSSProperties } from "react";
  * ke root SVG, throttle dengan requestAnimationFrame, effect cleanup
  * removeEventListener + cancelAnimationFrame. Hanya aktif jika
  * (hover: hover) and (pointer: fine) dan !prefers-reduced-motion.
+ *
+ * Prop `still`: versi DIAM untuk halaman alur kerja (daftar pengaduan
+ * Fasilitas, buat pengaduan). Gambarnya sama, tetapi tanpa parallax (tanpa
+ * listener pointermove), tanpa animasi awan/bendera/pohon, tanpa mobil, dan
+ * tanpa transform per lapisan — jadi tidak ada kerja render yang berjalan
+ * terus-menerus. Landing, login, register, 403, dan 404 tetap animasi.
  */
 
 // Factor paralaks per lapisan — setiap <g class="uniska-layer"> ditulis nilai
@@ -23,7 +29,13 @@ function layerStyle(d: number): CSSProperties {
   return { "--d": d } as CSSProperties;
 }
 
-function UniskaBackground({ className = "" }: { className?: string }) {
+function UniskaBackground({
+  className = "",
+  still = false,
+}: {
+  className?: string;
+  still?: boolean;
+}) {
   const patternId = useId().replace(/:/g, "");
   const rootRef = useRef<SVGSVGElement>(null);
   const xRef = useRef(0);
@@ -32,7 +44,8 @@ function UniskaBackground({ className = "" }: { className?: string }) {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) {
+    // Versi diam tidak memasang listener sama sekali.
+    if (!root || still) {
       return;
     }
 
@@ -65,10 +78,10 @@ function UniskaBackground({ className = "" }: { className?: string }) {
         cancelAnimationFrame(frameRef.current);
       }
     };
-  }, []);
+  }, [still]);
 
   return (
-    <div aria-hidden="true" className={`uniska-bg${className ? ` ${className}` : ""}`}>
+    <div aria-hidden="true" className={`uniska-bg${still ? " uniska-bg--still" : ""}${className ? ` ${className}` : ""}`}>
       <svg
         ref={rootRef}
         viewBox="0 0 1600 640"
@@ -116,6 +129,7 @@ function UniskaBackground({ className = "" }: { className?: string }) {
           <g
             className="uniska-cloud"
             style={{ animationDuration: "70s" }}
+            transform={still ? "translate(420 0)" : undefined}
           >
             <ellipse cx={0} cy={120} rx={70} ry={22} fill="#fff" opacity={0.9} />
             <ellipse cx={-30} cy={108} rx={40} ry={20} fill="#fff" opacity={0.9} />
@@ -124,6 +138,7 @@ function UniskaBackground({ className = "" }: { className?: string }) {
           <g
             className="uniska-cloud"
             style={{ animationDuration: "95s", animationDelay: "-40s" }}
+            transform={still ? "translate(1060 0)" : undefined}
           >
             <ellipse cx={0} cy={210} rx={90} ry={26} fill="#fff" opacity={0.75} />
             <ellipse cx={-34} cy={196} rx={46} ry={22} fill="#fff" opacity={0.75} />
@@ -280,7 +295,8 @@ function UniskaBackground({ className = "" }: { className?: string }) {
           opacity={0.6}
         />
 
-        {/* Mobil — max-sm:hidden: di bawah 640px mobil dibunyikan */}
+        {/* Mobil — max-sm:hidden: di bawah 640px mobil dibunyikan; tidak dirender di versi diam */}
+        {!still && (
         <g className="uniska-layer" style={layerStyle(10)}>
           <g className="uniska-car max-sm:hidden">
             <path
@@ -300,6 +316,7 @@ function UniskaBackground({ className = "" }: { className?: string }) {
             <circle cx={86} cy={576} r={4} fill="#cbd5e1" />
           </g>
         </g>
+        )}
       </svg>
     </div>
   );

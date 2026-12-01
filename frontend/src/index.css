@@ -905,6 +905,20 @@
     }
   }
 
+  /* Versi diam (prop `still`): tanpa transform per lapisan dan tanpa animasi
+     awan/bendera/pohon, supaya halaman alur kerja tidak punya kerja render
+     yang berjalan terus. Mobil tidak dirender sama sekali. */
+  .uniska-bg--still .uniska-layer {
+    transform: none;
+    transition: none;
+  }
+
+  .uniska-bg--still .uniska-cloud,
+  .uniska-bg--still .uniska-flag,
+  .uniska-bg--still .uniska-tree {
+    animation: none;
+  }
+
   /* Fase 1 — Glow putih di belakang kolom teks Hero. Padanan .hero::before
      dari uniska-preview.html: supaya judul + deskripsi tetap terbaca di atas
      gedung. Scoped pada .scene-hero-glow, tidak menyentuh halaman lain. */
@@ -963,6 +977,251 @@
      .text-muted-ambient secara global tetap tidak diubah (dashboard/admin). */
   .app-shell-scene .scene-copy-muted {
     color: #334155;
+  }
+
+  /* ==========================================================================
+     Latar ruang kelas (ClassroomBackground) — halaman pengaduan Akademik.
+     Ilustrasi SVG seperti .uniska-bg: tetap di bawah konten (z-index -10,
+     butuh isolation di .app-shell-scene), pointer-events mati. Hanya
+     transform/opacity yang dianimasikan supaya murah di GPU.
+     ========================================================================== */
+
+  .class-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    height: 100vh;
+    pointer-events: none;
+    /* Muncul perlahan: berpindah dari halaman lain tidak "meletup" */
+    animation: cls-fade-in 900ms var(--ease-liquid) both;
+  }
+
+  .class-bg svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Judul dan subjudul halaman jatuh di atas dinding krem; dibuat gelap
+     dengan halo putih supaya tetap terbaca. */
+  .app-shell-scene:has(.class-bg) .page-subtitle {
+    color: #1e293b;
+    text-shadow: 0 0 14px rgba(255, 255, 255, 0.95), 0 0 4px rgba(255, 255, 255, 0.8);
+  }
+
+  .app-shell-scene:has(.class-bg) .page-title {
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.95), 0 0 5px rgba(255, 255, 255, 0.8);
+  }
+
+  /* Parallax: --cls-x/--cls-y ditulis JS di akar SVG, --d (per lapisan)
+     menentukan jaraknya. */
+  .cls-layer {
+    transform: translate(
+      calc(var(--cls-x, 0) * var(--d, 0) * 1px),
+      calc(var(--cls-y, 0) * var(--d, 0) * 0.4px)
+    );
+    transition: transform 250ms var(--ease-liquid);
+  }
+
+  /* Kaca jendela dan cahaya di dinding "bernapas" (awan tipis lewat) */
+  .cls-glass {
+    animation: cls-glass 8s ease-in-out infinite alternate;
+  }
+
+  .cls-bloom {
+    animation: cls-breathe 7s ease-in-out infinite alternate;
+  }
+
+  /* Korden bergoyang tipis dari atas, seperti tertiup AC */
+  .cls-blinds {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: cls-sway 6s ease-in-out infinite alternate;
+  }
+
+  /* Genangan cahaya di lantai bergeser pelan */
+  .cls-patch {
+    opacity: 0.18;
+    animation: cls-patch 8s ease-in-out infinite alternate;
+  }
+
+  .cls-led {
+    animation: cls-blink 2.4s steps(1) infinite;
+  }
+
+  .cls-second {
+    transform-box: view-box;
+    animation: cls-tick 60s linear infinite;
+  }
+
+  .cls-air path {
+    stroke-dasharray: 14 12;
+    opacity: 0.3;
+    animation: cls-air 1.6s linear infinite;
+  }
+
+  .cls-mote {
+    opacity: 0;
+    animation: cls-float linear infinite;
+  }
+
+  @keyframes cls-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes cls-glass {
+    from { opacity: 0.8; }
+    to { opacity: 1; }
+  }
+
+  @keyframes cls-breathe {
+    from { opacity: 0.5; }
+    to { opacity: 1; }
+  }
+
+  @keyframes cls-sway {
+    from { transform: skewX(-0.7deg); }
+    to { transform: skewX(0.7deg); }
+  }
+
+  @keyframes cls-patch {
+    from { opacity: 0.1; transform: translateX(-10px); }
+    to { opacity: 0.26; transform: translateX(12px); }
+  }
+
+  @keyframes cls-tick {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes cls-blink {
+    0% { opacity: 1; }
+    55% { opacity: 0.2; }
+  }
+
+  @keyframes cls-air {
+    to { stroke-dashoffset: -26; }
+  }
+
+  @keyframes cls-float {
+    0% { opacity: 0; transform: translate(0, 0); }
+    20% { opacity: 0.85; }
+    80% { opacity: 0.55; }
+    100% { opacity: 0; transform: translate(var(--dx, 16px), -110px); }
+  }
+
+  /* ==========================================================================
+     Latar gedung Rektorat (SecurityBackground) — halaman pengaduan Keamanan.
+     Wadah, parallax (.cls-layer), dan halo judul memakai aturan .class-bg di
+     atas; di sini hanya gerak khas adegan. Semua hanya transform/opacity.
+     ========================================================================== */
+
+  .sec-cloud { animation: sec-cloud linear infinite; }
+  .sec-bird { animation: sec-bird linear infinite; }
+  .sec-wing {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sec-flap 0.55s ease-in-out infinite alternate;
+  }
+  .sec-sway { animation: sec-sway ease-in-out infinite alternate; }
+  .sec-flag {
+    transform-box: fill-box;
+    transform-origin: 0 50%;
+    animation: sec-flag 2.2s ease-in-out infinite alternate;
+  }
+  /* Titik putar = titik (0,0) grup induk (lokasi kamera) */
+  .sec-cctv {
+    transform-origin: 0 0;
+    animation: sec-cctv 9s ease-in-out infinite alternate;
+  }
+  .sec-cctv-b {
+    animation-duration: 7s;
+    animation-name: sec-cctv-b;
+  }
+  .sec-led { animation: cls-blink 1.6s steps(1) infinite; }
+  .sec-guard {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sec-guard 40s linear infinite;
+  }
+  .sec-leg {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: sec-step 0.55s ease-in-out infinite alternate;
+  }
+  .sec-leg-b { animation-direction: alternate-reverse; }
+  .sec-sheen { animation: sec-sheen 8s ease-in-out infinite; }
+  .sec-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sec-ping 3.2s ease-out infinite;
+  }
+  .sec-win { animation: sec-win 9s ease-in-out infinite alternate; }
+
+  @keyframes sec-cloud {
+    from { transform: translateX(-560px); }
+    to { transform: translateX(2100px); }
+  }
+
+  @keyframes sec-bird {
+    from { transform: translate(-140px, 0); }
+    to { transform: translate(1800px, -70px); }
+  }
+
+  @keyframes sec-flap {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0.3); }
+  }
+
+  @keyframes sec-sway {
+    from { transform: translateX(-5px); }
+    to { transform: translateX(6px); }
+  }
+
+  @keyframes sec-flag {
+    from { transform: skewY(-5deg) scaleX(1); }
+    to { transform: skewY(5deg) scaleX(0.9); }
+  }
+
+  @keyframes sec-cctv {
+    from { transform: rotate(-26deg); }
+    to { transform: rotate(14deg); }
+  }
+
+  @keyframes sec-cctv-b {
+    from { transform: rotate(-12deg); }
+    to { transform: rotate(22deg); }
+  }
+
+  /* Jalan ke kanan, berbalik di ujung, jalan pulang */
+  @keyframes sec-guard {
+    0% { transform: translateX(0) scaleX(1); }
+    46% { transform: translateX(380px) scaleX(1); }
+    50% { transform: translateX(380px) scaleX(-1); }
+    96% { transform: translateX(0) scaleX(-1); }
+    100% { transform: translateX(0) scaleX(1); }
+  }
+
+  @keyframes sec-step {
+    from { transform: rotate(-24deg); }
+    to { transform: rotate(24deg); }
+  }
+
+  @keyframes sec-sheen {
+    0% { transform: translateX(0); opacity: 0; }
+    12% { opacity: 1; }
+    42% { transform: translateX(210px); opacity: 0; }
+    100% { transform: translateX(210px); opacity: 0; }
+  }
+
+  @keyframes sec-ping {
+    0% { transform: scale(1); opacity: 0.85; }
+    100% { transform: scale(2.1); opacity: 0; }
+  }
+
+  @keyframes sec-win {
+    from { opacity: 0.55; }
+    to { opacity: 1; }
   }
 
   /* ==========================================================================
@@ -1067,128 +1326,8 @@
     transform: rotate(-8deg) scale(1.1);
   }
 
-  /* --- KEAMANAN: siaga ---------------------------------------------------- */
-
-  .cat-keamanan {
-    --cat-accent: #f59e0b;
-    --cat-ink: #b45309;
-    --cat-rgb: 245, 158, 11;
-    --cat-from: #f59e0b;
-    --cat-to: #ea580c;
-  }
-
-  .cat-card.cat-keamanan {
-    border-color: rgba(251, 191, 36, 0.5);
-    background: linear-gradient(
-      135deg,
-      rgba(255, 243, 214, 0.78) 0%,
-      rgba(255, 255, 255, 0.58) 60%
-    );
-  }
-
-  .cat-card.cat-keamanan:hover {
-    border-color: rgba(245, 158, 11, 0.7);
-    background: linear-gradient(
-      135deg,
-      rgba(255, 238, 196, 0.88) 0%,
-      rgba(255, 255, 255, 0.68) 60%
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-      0 0 0 1px rgba(245, 158, 11, 0.18),
-      0 30px 58px -30px rgba(180, 83, 9, 0.5);
-  }
-
-  /* Tepi kiri bergaris diagonal ala pita peringatan + cahaya hangat di pojok */
-  .cat-card.cat-keamanan::after {
-    background:
-      repeating-linear-gradient(-45deg, #f59e0b 0 7px, #b45309 7px 14px) left top / 6px 100% no-repeat,
-      radial-gradient(120% 90% at 100% 0%, rgba(251, 191, 36, 0.22), transparent 60%);
-  }
-
-  .cat-card.cat-keamanan:hover .cat-icon {
-    animation: cat-wiggle 700ms var(--ease-liquid);
-  }
-
-  .cat-card.cat-keamanan:hover .cat-icon::after {
-    animation: cat-ping 1.5s ease-out infinite;
-  }
-
-  /* --- AKADEMIK: buku catatan -------------------------------------------- */
-
-  .cat-akademik {
-    --cat-accent: #10b981;
-    --cat-ink: #047857;
-    --cat-rgb: 16, 185, 129;
-    --cat-from: #10b981;
-    --cat-to: #14b8a6;
-  }
-
-  .cat-card.cat-akademik {
-    border-color: rgba(52, 211, 153, 0.5);
-    background: linear-gradient(
-      135deg,
-      rgba(220, 252, 238, 0.78) 0%,
-      rgba(255, 255, 255, 0.58) 60%
-    );
-  }
-
-  .cat-card.cat-akademik:hover {
-    border-color: rgba(16, 185, 129, 0.68);
-    background: linear-gradient(
-      135deg,
-      rgba(209, 250, 229, 0.88) 0%,
-      rgba(255, 255, 255, 0.68) 60%
-    );
-    box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-      0 0 0 1px rgba(16, 185, 129, 0.16),
-      0 30px 58px -30px rgba(4, 120, 87, 0.5);
-  }
-
-  /* Lapisan: sudut terlipat, garis margin (di dalam padding kartu supaya tidak
-     memotong teks), lalu garis tulis. Ukuran sudut bertransisi saat hover. */
-  .cat-card.cat-akademik::after {
-    background:
-      linear-gradient(
-        225deg,
-        transparent 50%,
-        rgba(16, 185, 129, 0.4) 50%,
-        rgba(255, 255, 255, 0.9) 100%
-      ) right top / 26px 26px no-repeat,
-      linear-gradient(rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.22)) 0.8rem 0 / 1px 100% no-repeat,
-      repeating-linear-gradient(
-        180deg,
-        transparent 0 27px,
-        rgba(16, 185, 129, 0.14) 27px 28px
-      );
-    transition: background-size 420ms var(--ease-liquid);
-  }
-
-  .cat-card.cat-akademik:hover::after {
-    background-size: 44px 44px, 1px 100%, auto;
-  }
-
-  .cat-card.cat-akademik:hover .cat-icon {
-    transform: translateY(-3px) rotate(8deg) scale(1.08);
-  }
-
   @keyframes cat-grid-pan {
     to { background-position: 24px 24px; }
-  }
-
-  @keyframes cat-wiggle {
-    0% { transform: rotate(0); }
-    20% { transform: rotate(-14deg) scale(1.08); }
-    40% { transform: rotate(11deg) scale(1.08); }
-    60% { transform: rotate(-7deg); }
-    80% { transform: rotate(4deg); }
-    100% { transform: rotate(0); }
-  }
-
-  @keyframes cat-ping {
-    0% { transform: scale(1); opacity: 0.7; }
-    100% { transform: scale(1.65); opacity: 0; }
   }
 
   /* ==========================================================================
@@ -1319,51 +1458,6 @@
   .tk-wrap[data-status="IN_PROGRESS"] .tk-watermark {
     animation: tk-spin 9s linear infinite;
     color: rgba(59, 130, 246, 0.13);
-  }
-
-  /* Detak detail bukan tautan: matikan semua hover tiket agar kartu tidak
-     angkat/miring. Spesifisitas lebih tinggi dari aturan hover daftar, jadi
-     tidak mengubah tampilan kartu di daftar. */
-  .tk-wrap.tk-static:hover {
-    transform: none;
-    box-shadow:
-      0 22px 44px -28px rgba(49, 46, 129, 0.34),
-      0 8px 18px -14px rgba(49, 46, 129, 0.22);
-  }
-
-  .tk-static .tk-card:hover .tk-stub {
-    transform: none;
-  }
-
-  .tk-static .tk-card:hover .tk-body {
-    transform: none;
-    border-left-color: rgba(99, 102, 241, 0.35);
-  }
-
-  .tk-static .tk-card:hover .tk-barcode::after {
-    opacity: 0;
-    animation: none;
-  }
-
-  .tk-static .tk-card:hover .tk-watermark {
-    animation: none;
-  }
-
-  /* Tanggal di bawah langkah "done" di halaman detail tiket. */
-  .tk-date-done {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: #64748b;
-  }
-
-  /* Garis sobekan horizontal yang memisahkan progres dari rincian laporan di
-     dalam tiket halaman detail. Warna dan gaya serupa garis sobekan vertikal
-     tiket. */
-  .tk-divider {
-    margin: 1rem 0;
-    border-top: 2px dashed rgba(99, 102, 241, 0.35);
   }
 
   /* --- Jalur progres ------------------------------------------------------ */
@@ -1511,6 +1605,412 @@
   @keyframes tk-flow {
     to { background-position: 12px 0; }
   }
+
+  /* ==========================================================================
+     Kartu pengaduan Akademik (AkademikComplaintCard)
+     Bentuk: halaman buku tulis. Kertas krem bergaris biru dengan margin
+     merah, jilid spiral di kiri, label "Akademik" seperti stiker nama buku
+     (dilakban kuning), judul disorot stabilo saat hover, daftar centang yang
+     digambar satu per satu, dan cap bundar untuk laporan yang sudah final.
+     Garis kertas dibuat dengan gradient (tanpa elemen), spiral dengan satu
+     elemen .ak-spiral, sisanya murni transform/opacity/stroke supaya murah.
+     ========================================================================== */
+
+  .cat-akademik {
+    --cat-accent: #059669;
+    --cat-ink: #047857;
+    --cat-rgb: 5, 150, 105;
+    --cat-from: #10b981;
+    --cat-to: #0d9488;
+  }
+
+  /* Selector ganda: harus menang atas ".app-shell-scene .glass-card" */
+  .cat-card.cat-akademik {
+    --ak-line: 1.7rem;
+    --ak-margin: 2.75rem;
+    border-color: rgba(180, 150, 96, 0.5);
+    background:
+      linear-gradient(
+        90deg,
+        transparent var(--ak-margin),
+        rgba(239, 68, 68, 0.42) var(--ak-margin),
+        rgba(239, 68, 68, 0.42) calc(var(--ak-margin) + 1.5px),
+        transparent calc(var(--ak-margin) + 1.5px)
+      ),
+      repeating-linear-gradient(
+        180deg,
+        transparent 0,
+        transparent calc(var(--ak-line) - 1px),
+        rgba(96, 165, 250, 0.28) calc(var(--ak-line) - 1px),
+        rgba(96, 165, 250, 0.28) var(--ak-line)
+      ),
+      linear-gradient(160deg, rgba(255, 252, 241, 0.97), rgba(255, 245, 219, 0.94));
+  }
+
+  .cat-card.cat-akademik:hover {
+    border-color: rgba(5, 150, 105, 0.5);
+  }
+
+  .ak-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.05rem 1.25rem 0.95rem 3.5rem;
+    border-radius: 0.9rem;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      0 22px 44px -28px rgba(120, 80, 20, 0.45),
+      0 8px 18px -14px rgba(120, 80, 20, 0.3);
+    transform-origin: 0 60%;
+    transition:
+      transform 360ms var(--ease-liquid),
+      box-shadow 360ms var(--ease-liquid),
+      border-color 320ms var(--ease-liquid);
+  }
+
+  /* Halaman "terangkat" dari meja dan sedikit miring */
+  .ak-card:hover {
+    transform: translateY(-4px) rotate(-0.35deg);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+      0 34px 56px -28px rgba(120, 80, 20, 0.55),
+      0 10px 22px -14px rgba(5, 120, 87, 0.3);
+  }
+
+  /* Kilau kertas licin menyapu kartu sekali saat hover */
+  .cat-card.ak-card::after {
+    z-index: 1;
+    background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.62) 50%, transparent 64%);
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+
+  .cat-card.ak-card:hover::after {
+    animation: ak-sheen 900ms ease-out;
+  }
+
+  /* --- jilid spiral ------------------------------------------------------- */
+
+  .ak-spiral {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2.5rem;
+    pointer-events: none;
+    background: radial-gradient(circle at 1.25rem 50%, rgba(51, 65, 85, 0.42) 0 3.6px, transparent 4.2px) 0 0 / 100% var(--ak-line) repeat-y;
+  }
+
+  .ak-spiral::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0.3rem;
+    width: 1.6rem;
+    background: linear-gradient(90deg, #8895a7 0%, #f6f8fb 42%, #9aa6b6 100%) 0 0 / 220% 100%;
+    -webkit-mask: repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--ak-line) / 2 - 2.2px),
+      #000 calc(var(--ak-line) / 2 - 2.2px),
+      #000 calc(var(--ak-line) / 2 + 2.2px),
+      transparent calc(var(--ak-line) / 2 + 2.2px),
+      transparent var(--ak-line)
+    );
+    mask: repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--ak-line) / 2 - 2.2px),
+      #000 calc(var(--ak-line) / 2 - 2.2px),
+      #000 calc(var(--ak-line) / 2 + 2.2px),
+      transparent calc(var(--ak-line) / 2 + 2.2px),
+      transparent var(--ak-line)
+    );
+    filter: drop-shadow(0 1px 1px rgba(51, 65, 85, 0.35));
+  }
+
+  .ak-card:hover .ak-spiral::before {
+    animation: ak-ring 1100ms ease-in-out;
+  }
+
+  /* --- label "Akademik" ---------------------------------------------------- */
+
+  .ak-label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem 0.3rem 0.6rem;
+    border-radius: 0.3rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ecfdf5;
+    background: linear-gradient(135deg, #047857, #0f766e);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      0 6px 12px -6px rgba(4, 120, 87, 0.7);
+    transform: rotate(-1.6deg);
+    transform-origin: 8% 50%;
+  }
+
+  /* Lakban kuning di sudut label */
+  .ak-label::before {
+    content: "";
+    position: absolute;
+    top: -0.45rem;
+    left: -0.55rem;
+    width: 1.2rem;
+    height: 0.7rem;
+    border-radius: 1px;
+    background: rgba(253, 224, 71, 0.78);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    transform: rotate(-32deg);
+  }
+
+  .ak-card:hover .ak-label {
+    animation: ak-swing 900ms var(--ease-liquid);
+  }
+
+  .ak-label-icon {
+    transform-origin: 50% 80%;
+  }
+
+  .ak-card:hover .ak-label-icon {
+    animation: ak-toss 760ms ease-out;
+  }
+
+  /* --- judul disorot stabilo ---------------------------------------------- */
+
+  .ak-title {
+    background-image: linear-gradient(
+      transparent 58%,
+      rgba(250, 204, 21, 0.6) 58%,
+      rgba(250, 204, 21, 0.6) 90%,
+      transparent 90%
+    );
+    background-repeat: no-repeat;
+    background-size: 0% 100%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 700ms var(--ease-liquid);
+  }
+
+  .ak-card:hover .ak-title,
+  .ak-card:focus-within .ak-title {
+    background-size: 100% 100%;
+  }
+
+  /* --- daftar centang ------------------------------------------------------ */
+
+  .ak-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ak-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+
+  /* Garis titik-titik penghubung; tumbuh dari kiri untuk langkah yang tercapai */
+  .ak-step + .ak-step::before {
+    content: "";
+    display: block;
+    width: 1.4rem;
+    margin: 0 0.5rem 0 0.3rem;
+    border-top: 2px dotted rgba(148, 163, 184, 0.7);
+    transform-origin: 0 50%;
+  }
+
+  .ak-step:not([data-state="todo"]) + .ak-step:not([data-state="todo"])::before,
+  .ak-step[data-state="active"]::before,
+  .ak-step[data-state="rejected"]::before {
+    border-top-color: #10b981;
+    animation: ak-line 380ms ease-out both;
+    animation-delay: calc(var(--ak-i) * 280ms);
+  }
+
+  .ak-step[data-state="rejected"]::before {
+    border-top-color: #ef4444;
+  }
+
+  .ak-box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 2px solid #94a3b8;
+    /* sudut tidak simetris: kotak tampak digambar tangan */
+    border-radius: 6px 5px 7px 4px / 5px 7px 4px 6px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #047857;
+  }
+
+  .ak-step[data-state="todo"] .ak-box {
+    border-style: dashed;
+    border-color: #cbd5e1;
+  }
+
+  .ak-step[data-state="done"] {
+    color: #065f46;
+  }
+
+  .ak-step[data-state="done"] .ak-box {
+    border-color: #10b981;
+    background: #ecfdf5;
+  }
+
+  .ak-step[data-state="active"] {
+    color: #92400e;
+    font-weight: 700;
+  }
+
+  .ak-step[data-state="active"] .ak-box {
+    border-color: #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+    animation: ak-pulse 1.8s ease-in-out infinite;
+  }
+
+  .ak-step[data-state="rejected"] {
+    color: #b91c1c;
+    font-weight: 700;
+  }
+
+  .ak-step[data-state="rejected"] .ak-box {
+    border-color: #ef4444;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  .ak-draw {
+    width: 100%;
+    height: 100%;
+    padding: 2px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ak-draw path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: ak-draw 480ms ease-out forwards;
+    animation-delay: calc(300ms + var(--ak-i) * 280ms);
+  }
+
+  .ak-draw .ak-draw-2 {
+    animation-delay: calc(300ms + var(--ak-i) * 280ms + 240ms);
+  }
+
+  .ak-pencil {
+    transform-origin: 20% 90%;
+    animation: ak-write 1.4s ease-in-out infinite;
+  }
+
+  /* --- cap bundar untuk laporan final -------------------------------------- */
+
+  .ak-stamp {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3.75rem;
+    height: 3.75rem;
+    margin-right: 0.25rem;
+    border: 2.5px double currentColor;
+    border-radius: 999px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transform: rotate(-13deg);
+    animation: ak-stamp 520ms cubic-bezier(0.2, 1.5, 0.4, 1) 1.25s forwards;
+  }
+
+  .ak-stamp::before {
+    content: "";
+    position: absolute;
+    inset: 0.2rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    opacity: 0.55;
+  }
+
+  .ak-stamp[data-status="RESOLVED"] {
+    color: #047857;
+  }
+
+  .ak-stamp[data-status="REJECTED"] {
+    color: #b91c1c;
+  }
+
+  @keyframes ak-sheen {
+    0% { opacity: 0; transform: translateX(-110%); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: translateX(110%); }
+  }
+
+  @keyframes ak-ring {
+    to { background-position: 100% 0; }
+  }
+
+  @keyframes ak-swing {
+    0% { transform: rotate(-1.6deg); }
+    30% { transform: rotate(2.4deg); }
+    60% { transform: rotate(-2.6deg); }
+    100% { transform: rotate(-1.6deg); }
+  }
+
+  @keyframes ak-toss {
+    0% { transform: translateY(0) rotate(0); }
+    40% { transform: translateY(-5px) rotate(-18deg); }
+    70% { transform: translateY(1px) rotate(6deg); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+
+  @keyframes ak-line {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes ak-draw {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes ak-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0); }
+  }
+
+  @keyframes ak-write {
+    0%, 100% { transform: translate(0, 0) rotate(0); }
+    25% { transform: translate(1px, -1px) rotate(8deg); }
+    50% { transform: translate(-1px, 0) rotate(-6deg); }
+    75% { transform: translate(1px, 1px) rotate(6deg); }
+  }
+
+  @keyframes ak-stamp {
+    0% { opacity: 0; transform: scale(2.4) rotate(-32deg); }
+    70% { opacity: 0.9; transform: scale(0.94) rotate(-12deg); }
+    100% { opacity: 0.86; transform: scale(1) rotate(-13deg); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1553,16 +2053,65 @@
     transform: translateX(500px);
   }
 
+  /* Versi diam: awan sudah diletakkan lewat atribut transform di SVG */
+  .uniska-bg--still .uniska-cloud {
+    transform: none;
+  }
+
+  /* Latar ruang kelas di reduced motion: semua gerak mati (debu disisakan
+     diam setengah transparan agar adegannya tidak terlihat kosong). */
+  .class-bg,
+  .cls-glass,
+  .cls-bloom,
+  .cls-blinds,
+  .cls-patch,
+  .cls-led,
+  .cls-second,
+  .cls-air path,
+  .cls-mote,
+  .sec-cloud,
+  .sec-bird,
+  .sec-wing,
+  .sec-sway,
+  .sec-flag,
+  .sec-cctv,
+  .sec-led,
+  .sec-guard,
+  .sec-leg,
+  .sec-sheen,
+  .sec-ping,
+  .sec-win {
+    animation: none !important;
+  }
+
+  /* Tanpa gerak: elemen yang hanya hidup lewat animasi disembunyikan */
+  .sec-ping,
+  .sec-sheen {
+    opacity: 0;
+  }
+
+  .sec-cloud {
+    transform: translateX(600px);
+  }
+
+  .sec-bird {
+    transform: translateX(700px);
+  }
+
+  .cls-layer {
+    transition: none;
+  }
+
+  .cls-mote {
+    opacity: 0.5;
+  }
+
   /* Tiket Fasilitas + kartu fasilitas: gerak di-off saat reduced motion. */
   .cat-card::after,
-  .cat-card.cat-keamanan:hover .cat-icon::after,
-  .cat-card.cat-akademik:hover::after,
   .cat-icon,
   .cat-icon::after,
   .tk-card:hover .tk-barcode::after,
-  .tk-static .tk-card:hover .tk-barcode::after,
   .tk-card:hover .tk-watermark,
-  .tk-static .tk-card:hover .tk-watermark,
   .tk-wrap[data-status="IN_PROGRESS"] .tk-watermark,
   .tk-step .tk-node::after,
   .tk-line::after,
@@ -1571,17 +2120,38 @@
   }
 
   .tk-wrap:hover,
-  .tk-wrap.tk-static:hover,
   .tk-card:hover .tk-stub,
-  .tk-static .tk-card:hover .tk-stub,
-  .tk-card:hover .tk-body,
-  .tk-static .tk-card:hover .tk-body,
-  .cat-card.cat-akademik:hover .cat-icon {
+  .tk-card:hover .tk-body {
     transform: none !important;
   }
 
-  .cat-card.cat-keamanan:hover .cat-icon,
-  .cat-card.cat-keamanan:hover .cat-icon::after {
+  /* Kartu Akademik: gerak dimatikan; centang langsung tampak penuh dan cap
+     langsung terpasang. */
+  .cat-card.ak-card::after,
+  .ak-card:hover .ak-spiral::before,
+  .ak-card:hover .ak-label,
+  .ak-card:hover .ak-label-icon,
+  .ak-step::before,
+  .ak-step .ak-box,
+  .ak-draw path,
+  .ak-pencil {
     animation: none !important;
+  }
+
+  .ak-draw path {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .ak-stamp {
+    animation: none !important;
+    opacity: 0.86;
+  }
+
+  .ak-card:hover {
+    transform: none !important;
+  }
+
+  .ak-title {
+    transition: none;
   }
 }

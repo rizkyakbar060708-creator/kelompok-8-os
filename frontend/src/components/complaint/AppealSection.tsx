@@ -49,9 +49,12 @@ function AppealBadge({ status }: { status: AppealStatus }) {
 
 interface AppealSectionProps {
   complaint: Complaint
+  // "ticket": tampilan serasi dengan tiket fasilitas (aksen biru-indigo, ubin ikon,
+  // tanpa orb). Default "default": kartu kaca biasa.
+  variant?: "default" | "ticket"
 }
 
-function AppealSection({ complaint }: AppealSectionProps) {
+function AppealSection({ complaint, variant = "default" }: AppealSectionProps) {
   const { user } = useAuth()
 
   const [appeals, setAppeals] = useState<Appeal[]>([])
@@ -248,9 +251,11 @@ function AppealSection({ complaint }: AppealSectionProps) {
     return null
   }
 
+  const isTicket = variant === "ticket"
+
   return (
-    <Card className="relative overflow-hidden">
-      <span className="orb -right-12 -top-12 h-40 w-40 bg-amber-300/20" />
+    <Card className={`relative overflow-hidden ${isTicket ? "tk-wrap tk-static" : ""}`}>
+      {isTicket ? null : <span className="orb -right-12 -top-12 h-40 w-40 bg-amber-300/20" />}
 
       <div className="relative space-y-5">
         <div>
