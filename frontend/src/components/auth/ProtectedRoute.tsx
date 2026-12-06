@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ACCESS_TOKEN } from "../../constant";
 import { useAuth } from "../../contexts/AuthContext";
 import type { Role } from "../../utils/roles";
+import UniskaBackground from "../../components/ui/UniskaBackground";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -20,10 +21,17 @@ function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   // sendiri: cukup tunggu isReady lalu nilai session yang sudah ada.
   if (!isReady) {
     return (
-      <div className="app-shell flex min-h-screen flex-col items-center justify-center gap-3">
-        <span className="h-9 w-9 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-500" />
-
-        <p className="text-sm text-slate-600">Memuat halaman...</p>
+      <div
+        className="app-shell app-shell-scene relative flex min-h-screen flex-col items-center justify-center gap-3 overflow-hidden"
+        data-bg-car="off"
+        data-bg-motion="off"
+        data-bg-parallax="off"
+      >
+        <UniskaBackground parallax={false} />
+        <div className="glass-card relative z-10 p-6 rounded-3xl max-w-sm w-full sm:w-[420px]">
+          <span className="h-9 w-9 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-500" />
+          <p className="mt-3 text-sm text-slate-600">Memuat halaman...</p>
+        </div>
       </div>
     );
   }
