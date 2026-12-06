@@ -171,21 +171,21 @@ function chairParts(uc: number, v: number): Chair {
   // kaki krom
   for (const du of [-0.19, 0.19]) {
     for (const dv of [-0.18, 0.18]) {
-      polys.push(...box(L, uc + du - 0.015, 0, vv + dv - 0.015, uc + du + 0.015, 0.43, vv + dv + 0.015, { left: CHROME, right: "#9fa8b6", near: "#b3bcc9" }));
+      polys.push(...box(L, uc + du - 0.015, 0, v + dv - 0.015, uc + du + 0.015, 0.43, v + dv + 0.015, { left: CHROME, right: "#9fa8b6", near: "#b3bcc9" }));
     }
   }
   // dudukan
   polys.push(...box(L, uc - 0.21, 0.43, v - 0.2, uc + 0.21, 0.47, v + 0.2, { top: "#2a2a32", near: "#141418", left: "#17171b", right: "#17171b" }));
   // sandaran di sisi kamera (murid menghadap jendela): tiang, bantalan, rel atas
   for (const du of [-0.2, 0.2]) {
-    polys.push(...box(L, uc + du - 0.015, 0.47, vv - 0.21, uc + du + 0.015, 0.9, vv - 0.17, { left: CHROME, right: "#9fa8b6", near: "#d6dce5" }));
+    polys.push(...box(L, uc + du - 0.015, 0.47, v - 0.21, uc + du + 0.015, 0.9, v - 0.17, { left: CHROME, right: "#9fa8b6", near: "#d6dce5" }));
   }
-  polys.push(...box(L, uc - 0.19, 0.5, vv - 0.22, uc + 0.19, 0.86, vv - 0.17, { top: "#33333b", near: "#1d1d23", left: "#17171b", right: "#17171b" }));
-  polys.push(...box(L, uc - 0.215, 0.86, vv - 0.24, uc + 0.215, 0.9, vv - 0.15, { top: "#f2f4f8", near: "#c3cad5", left: "#9fa8b6", right: "#9fa8b6" }));
+  polys.push(...box(L, uc - 0.19, 0.5, v - 0.22, uc + 0.19, 0.86, v - 0.17, { top: "#33333b", near: "#1d1d23", left: "#17171b", right: "#17171b" }));
+  polys.push(...box(L, uc - 0.215, 0.86, v - 0.24, uc + 0.215, 0.9, v - 0.15, { top: "#f2f4f8", near: "#c3cad5", left: "#9fa8b6", right: "#9fa8b6" }));
   // silang penyangga kursi lipat
   const lines: [Pt, Pt][] = [
-    [P(uc - 0.19, 0.05, vv - 0.18), P(uc + 0.19, 0.4, vv - 0.18)],
-    [P(uc + 0.19, 0.05, vv - 0.18), P(uc - 0.19, 0.4, vv - 0.18)],
+    [P(uc - 0.19, 0.05, v - 0.18), P(uc + 0.19, 0.4, v - 0.18)],
+    [P(uc + 0.19, 0.05, v - 0.18), P(uc - 0.19, 0.4, v - 0.18)],
   ];
   return { polys, lines };
 }
@@ -289,7 +289,13 @@ function layerStyle(d: number): CSSProperties {
   return { "--d": d } as CSSProperties;
 }
 
-function ClassroomBackground({ className = "" }: { className?: string }) {
+function ClassroomBackground({
+  className = "",
+  parallax = true,
+}: {
+  className?: string;
+  parallax?: boolean;
+}) {
   const uid = useId().replace(/:/g, "");
   const rootRef = useRef<SVGSVGElement>(null);
   const xRef = useRef(0);
@@ -298,7 +304,15 @@ function ClassroomBackground({ className = "" }: { className?: string }) {
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) {
+    // Tanpa root atau parallax dimatikan: tidak pasang listener, reset variabel
+    // CSS supaya ilustrasi kembali ke posisi pusat saat diubah ke false.
+    const resetVars = () => {
+      if (!root) return;
+      root.style.removeProperty("--cls-x");
+      root.style.removeProperty("--cls-y");
+    }
+    if (!root || !parallax) {
+      resetVars();
       return;
     }
 
@@ -308,6 +322,7 @@ function ClassroomBackground({ className = "" }: { className?: string }) {
       window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!canParallax) {
+      resetVars();
       return;
     }
 
@@ -330,13 +345,16 @@ function ClassroomBackground({ className = "" }: { className?: string }) {
       if (frameRef.current) {
         cancelAnimationFrame(frameRef.current);
       }
+      resetVars();
     };
-  }, []);
+  }, [parallax]);
 
   const id = (name: string) => `${name}-${uid}`;
   const ref = (name: string) => `url(#${id(name)})`;
 
   const { x0, x1, wallZ, ceilingY } = ROOM;
+  // Lantai (bidang y = 0, antara dinding depan wallZ dan dinding belakang 1.2).
+  const floorPoly = pts([proj(x0, 0, wallZ), proj(x1, 0, wallZ), proj(x1, 0, 1.2), proj(x0, 0, 1.2)]);
   const wallQuad = pts([proj(x0, 0, wallZ), proj(x1, 0, wallZ), proj(x1, ceilingY, wallZ), proj(x0, ceilingY, wallZ)]);
   const leftWallQuad = pts([proj(x0, 0, wallZ), proj(x0, ceilingY, wallZ), proj(x0, ceilingY, 1.2), proj(x0, 0, 1.2)]);
   const rightWallQuad = pts([proj(x1, 0, wallZ), proj(x1, ceilingY, wallZ), proj(x1, ceilingY, 1.2), proj(x1, 0, 1.2)]);
@@ -352,7 +370,7 @@ function ClassroomBackground({ className = "" }: { className?: string }) {
   const scribbles = [0.82, 0.62, 0.42].map((t, i) => {
     const y = board.y0 + (board.y1 - board.y0) * t;
     const zEnd = board.z0 + (board.z1 - board.z0) * (0.78 - i * 0.14);
-    return pts([wallL(board.z0 + 0.25, y).join(" "), wallL(zEnd, y).join(" ")]);
+    return pts([wallL(board.z0 + 0.25, y), wallL(zEnd, y)]);
   });
 
   // Jam dinding di antara dua jendela.
@@ -458,7 +476,7 @@ function ClassroomBackground({ className = "" }: { className?: string }) {
                 <polygon points={sill} fill="#d9c9a0" />
                 <polygon points={pts(quad)} fill="none" stroke="#b79f70" strokeWidth="3" />
               </g>
-            })}
+            )})}
 
           {/* papan tulis di dinding kiri */}
           <polygon points={boardFrame} fill="#b9a27a" stroke={INK} strokeWidth="1" />

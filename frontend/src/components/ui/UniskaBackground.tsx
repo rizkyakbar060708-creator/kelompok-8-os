@@ -14,11 +14,10 @@ import type { CSSProperties } from "react";
  * removeEventListener + cancelAnimationFrame. Hanya aktif jika
  * (hover: hover) and (pointer: fine) dan !prefers-reduced-motion.
  *
- * Prop `still`: versi DIAM untuk halaman alur kerja (daftar pengaduan
- * Fasilitas, buat pengaduan). Gambarnya sama, tetapi tanpa parallax (tanpa
- * listener pointermove), tanpa animasi awan/bendera/pohon, tanpa mobil, dan
- * tanpa transform per lapisan — jadi tidak ada kerja render yang berjalan
- * terus-menerus. Landing, login, register, 403, dan 404 tetap animasi.
+ * Prop `parallax`: saat false, gerak pointer (parallax) dimatikan dan
+ * listener pointermove tidak dipasang. Animasi awan/bendera/pohon dan mobil
+ * tetap dikendalikan lewat CSS atribut `data-bg-motion` / `data-bg-car` pada
+ * akar `.app-shell-scene`, bukan prop ini.
  */
 
 // Factor paralaks per lapisan — setiap <g class="uniska-layer"> ditulis nilai
@@ -31,10 +30,10 @@ function layerStyle(d: number): CSSProperties {
 
 function UniskaBackground({
   className = "",
-  still = false,
+  parallax = true,
 }: {
   className?: string;
-  still?: boolean;
+  parallax?: boolean;
 }) {
   const patternId = useId().replace(/:/g, "");
   const rootRef = useRef<SVGSVGElement>(null);
@@ -44,8 +43,15 @@ function UniskaBackground({
 
   useEffect(() => {
     const root = rootRef.current;
-    // Versi diam tidak memasang listener sama sekali.
-    if (!root || still) {
+    // Tanpa root atau parallax dimatikan: tidak pasang listener, reset variabel
+    // CSS supaya ilustrasi kembali ke posisi pusat saat diubah ke false.
+    const resetVars = () => {
+      if (!root) return;
+      root.style.removeProperty("--uniska-x");
+      root.style.removeProperty("--uniska-y");
+    }
+    if (!root || !parallax) {
+      resetVars();
       return;
     }
 
@@ -55,6 +61,7 @@ function UniskaBackground({
       window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!canParallax) {
+      resetVars();
       return;
     }
 
@@ -77,11 +84,12 @@ function UniskaBackground({
       if (frameRef.current) {
         cancelAnimationFrame(frameRef.current);
       }
+      resetVars();
     };
-  }, [still]);
+  }, [parallax]);
 
   return (
-    <div aria-hidden="true" className={`uniska-bg${still ? " uniska-bg--still" : ""}${className ? ` ${className}` : ""}`}>
+    <div aria-hidden="true" className={`uniska-bg${className ? ` ${className}` : ""}`}>
       <svg
         ref={rootRef}
         viewBox="0 0 1600 640"
@@ -129,7 +137,6 @@ function UniskaBackground({
           <g
             className="uniska-cloud"
             style={{ animationDuration: "70s" }}
-            transform={still ? "translate(420 0)" : undefined}
           >
             <ellipse cx={0} cy={120} rx={70} ry={22} fill="#fff" opacity={0.9} />
             <ellipse cx={-30} cy={108} rx={40} ry={20} fill="#fff" opacity={0.9} />
@@ -138,7 +145,6 @@ function UniskaBackground({
           <g
             className="uniska-cloud"
             style={{ animationDuration: "95s", animationDelay: "-40s" }}
-            transform={still ? "translate(1060 0)" : undefined}
           >
             <ellipse cx={0} cy={210} rx={90} ry={26} fill="#fff" opacity={0.75} />
             <ellipse cx={-34} cy={196} rx={46} ry={22} fill="#fff" opacity={0.75} />
@@ -295,8 +301,7 @@ function UniskaBackground({
           opacity={0.6}
         />
 
-        {/* Mobil — max-sm:hidden: di bawah 640px mobil dibunyikan; tidak dirender di versi diam */}
-        {!still && (
+        {/* Mobil — selalu dirender; disembunyikan lewat CSS [data-bg-car="off"] */}
         <g className="uniska-layer" style={layerStyle(10)}>
           <g className="uniska-car max-sm:hidden">
             <path
@@ -316,7 +321,6 @@ function UniskaBackground({
             <circle cx={86} cy={576} r={4} fill="#cbd5e1" />
           </g>
         </g>
-        )}
       </svg>
     </div>
   );

@@ -24,16 +24,21 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react"
-import { useState, type CSSProperties } from "react"
+import { useState } from "react"
 
 import ClassroomBackground from "../components/ui/ClassroomBackground"
 import SecurityBackground from "../components/ui/SecurityBackground"
 import UniskaBackground from "../components/ui/UniskaBackground"
+import { BackgroundSettingsPanel } from "../components/ui/BackgroundSettingsPanel"
 import Reveal from "../components/ui/Reveal"
 import RevealList, { RevealItem } from "../components/ui/RevealList"
 
 import { useComplaintSummary, ComplaintSummaryProvider } from "../contexts/ComplaintSummaryContext"
 import { useAuth } from "../contexts/AuthContext"
+import {
+  BackgroundSettingsProvider,
+  useBackgroundSettings,
+} from "../contexts/BackgroundSettingsContext"
 import {
   ADMIN,
   ROLES,
@@ -144,10 +149,15 @@ const CATEGORY_STATUS_ROWS: readonly CategoryStatusRow[] = [
   { label: "Selesai", status: "RESOLVED", icon: CircleCheck },
 ]
 
+// Pembungkus tipis: menyediakan konteks pengaturan latar untuk seluruh
+// DashboardLayoutInner. Halaman publik (Landing, Login, Register, 404) tidak
+// dibungkus provider ini — mereka selalu dinamis dan tidak membaca konteks.
 function DashboardLayout() {
   return (
     <ComplaintSummaryProvider>
-      <DashboardLayoutShell />
+      <BackgroundSettingsProvider>
+        <DashboardLayoutInner />
+      </BackgroundSettingsProvider>
     </ComplaintSummaryProvider>
   )
 }
@@ -161,15 +171,20 @@ const categoryForPath = (pathname: string): ComplaintCategory | null =>
     pathname.startsWith(categoryPath(category)),
   ) ?? null
 
-function DashboardLayoutShell() {
+function DashboardLayoutInner() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const { summary } = useComplaintSummary()
+  const { effective } = useBackgroundSettings()
   const initial = user?.username?.slice(0, 1).toUpperCase() || "U"
 
   const activeRouteCategory = categoryForPath(location.pathname)
+
+  // Nilai efektif pengaturan latar (sudah menghitung prefers-reduced-motion,
+  // mode Statis, dan rute publik — di sini selalu non-publik).
+  const eff = effective(false)
 
   // Latar bergambar hanya untuk daftar pengaduan Akademik (ruang kelas) dan
   // Keamanan (gedung Rektorat). Pembandingan path persis (bukan startsWith)
@@ -179,11 +194,11 @@ function DashboardLayoutShell() {
   const showClassroomScene = currentPath === categoryPath("AKADEMIK")
   const showSecurityScene = currentPath === categoryPath("KEAMANAN")
   // Halaman alur kerja (daftar Fasilitas dan buat pengaduan) memakai latar
-  // kampus UNISKA versi DIAM: tanpa animasi dan parallax, supaya ringan dan
-  // perhatian tetap pada alurnya.
-  const showUniskaStill =
+  // kampus UNISKA. Geraknya dimatikan lewat CSS data-bg-* (mode Statis
+  // default), bukan prop `still` lagi.
+  const showUniska =
     currentPath === categoryPath("FASILITAS") || currentPath === "/complaints/create"
-  const showScene = showClassroomScene || showSecurityScene || showUniskaStill
+  const showScene = showClassroomScene || showSecurityScene || showUniska
 
   // Satu grup kategori terbuka dalam satu waktu. Inisialisasi dari route
   // aktif supaya masuk ke route kategori langsung membuka grupnya; key juga
@@ -205,6 +220,11 @@ function DashboardLayoutShell() {
     // teks tetap terbaca di atas ilustrasi.
     <div
       className={`app-shell relative overflow-x-hidden ${showScene ? "app-shell-scene" : ""}`}
+      data-bg-car={eff.car}
+      data-bg-motion={eff.motion}
+      data-bg-parallax={eff.parallax}
+      data-bg-mode={eff.mode}
+      data-bg-locked={eff.locked ? "true" : "false"}
     >
       {/* Orb dilewati di scene bergambar: warna biru/ungu/pink/amber/cyan di
           atas ilustrasi membuatnya keruh. */}
@@ -218,9 +238,13 @@ function DashboardLayoutShell() {
         </>
       )}
 
-      {showClassroomScene && <ClassroomBackground />}
-      {showSecurityScene && <SecurityBackground />}
-      {showUniskaStill && <UniskaBackground still />}
+      {showClassroomScene && (
+        <ClassroomBackground parallax={eff.parallax === "on"} />
+      )}
+      {showSecurityScene && (
+        <SecurityBackground parallax={eff.parallax === "on"} />
+      )}
+      {showUniska && <UniskaBackground parallax={eff.parallax === "on"} />}
 
       {sidebarOpen && (
         <button
@@ -309,6 +333,9 @@ function DashboardLayoutShell() {
             </RevealList>
           </div>
         </nav>
+
+        {/* SATU-SATUNAHA tambahan di sidebar: panel pengaturan latar. */}
+        <BackgroundSettingsPanel />
 
         <div className="glass-card glass-card-hover m-3 rounded-2xl p-3">
           <Reveal delay={REVEAL_STAGGER * 2}>
@@ -461,11 +488,6 @@ function CategoryGroup({
   // Bar aktif submenu kategori memakai warna kategorinya, bukan indigo
   // universal bagian Umum. ::before membaca CSS var, jadi cukup menimpa var
   // ini di tiap baris submenu (berlaku hanya saat kelas accent ada).
-  const accentStyle = {
-    "--nav-accent-color": config.chartColor,
-    "--nav-accent-glow": `${config.chartColor}8c`,
-  } as CSSProperties
-
   const headerActive = location.pathname.startsWith(path)
   const summaryActive =
     location.pathname === path && location.search === ""
@@ -484,7 +506,6 @@ function CategoryGroup({
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={groupPanelId}
-        style={headerActive ? accentStyle : undefined}
         className={`group flex w-full items-center gap-3 rounded-xl border py-2 pl-2 pr-2 text-sm font-semibold ${
           headerActive ? "nav-link-active nav-link-accent" : "nav-link"
         }`}
@@ -524,7 +545,6 @@ function CategoryGroup({
           <NavLink
             to={path}
             onClick={onNavigate}
-            style={accentStyle}
             className={subRowClass(summaryActive)}
           >
             <span className="flex-1 truncate">Ringkasan</span>
@@ -535,7 +555,6 @@ function CategoryGroup({
               key={status}
               to={`${path}?status=${status}`}
               onClick={onNavigate}
-              style={accentStyle}
               // NavLink yang membawa search hanya menyala kalau query-nya
               // cocok, jadi baris "Menunggu" tidak salah aktif di Ringkasan.
               className={({ isActive }) => subRowClass(isActive)}
