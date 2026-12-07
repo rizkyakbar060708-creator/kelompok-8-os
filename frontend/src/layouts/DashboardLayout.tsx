@@ -193,12 +193,12 @@ function DashboardLayoutInner() {
   const currentPath = location.pathname.replace(/\/+$/, "")
   const showClassroomScene = currentPath === categoryPath("AKADEMIK")
   const showSecurityScene = currentPath === categoryPath("KEAMANAN")
-  // Halaman alur kerja (daftar Fasilitas dan buat pengaduan) memakai latar
-  // kampus UNISKA. Geraknya dimatikan lewat CSS data-bg-* (mode Statis
-  // default), bukan prop `still` lagi.
-  const showUniska =
-    currentPath === categoryPath("FASILITAS") || currentPath === "/complaints/create"
-  const showScene = showClassroomScene || showSecurityScene || showUniska
+  // Semua rute di dalam DashboardLayout selain Akademik dan Keamanan memakai
+  // latar kampus UNISKA yang sama persis (ikut pengaturan Tampilan Latar
+  // lewat data-bg-* yang sudah ditulis di pembungkus di bawah). Geraknya
+  // dimatikan lewat CSS saat mode Statis, bukan prop `still`.
+  const showUniska = !showClassroomScene && !showSecurityScene
+  const showScene = true
 
   // Satu grup kategori terbuka dalam satu waktu. Inisialisasi dari route
   // aktif supaya masuk ke route kategori langsung membuka grupnya; key juga
