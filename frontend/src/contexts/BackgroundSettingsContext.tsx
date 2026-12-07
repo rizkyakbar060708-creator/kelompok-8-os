@@ -16,6 +16,7 @@ export interface BackgroundSettings {
   motion: boolean
   parallax: boolean
   saver: boolean
+  custom: BackgroundSettings | null
 }
 
 export interface EffectiveBackground {
@@ -46,6 +47,41 @@ const DEFAULTS: BackgroundSettings = {
   motion: true,
   parallax: true,
   saver: false,
+  custom: null,
+}
+
+// Pilihan default saat klik kartu Custom dan belum ada snapshot tersimpan.
+// Kombinasi sengaja tidak cocok dengan 4 preset mana pun.
+const CUSTOM_DEFAULT: BackgroundSettings = {
+  mode: "dynamic",
+  car: false,
+  motion: true,
+  parallax: false,
+  saver: false,
+  custom: null,
+}
+
+// Hitung level dari objek settings (bukan dari state), dipakai untuk
+// menentukan kapan simpan snapshot custom.
+const levelFrom = (s: BackgroundSettings): "hemat" | "standar" | "tinggi" | "ultra" | "kustom" => {
+  if (s.mode === "static") return s.saver ? "hemat" : "standar"
+  if (!s.saver && s.car && s.motion && s.parallax) return "ultra"
+  if (!s.saver && s.car && s.motion && !s.parallax) return "tinggi"
+  return "kustom"
+}
+
+// Validasi field "custom" saat baca localStorage: objek dengan mode
+// "dynamic"/"static" dan car/motion/parallax/saver semua boolean.
+const isValidCustom = (value: unknown): value is BackgroundSettings => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false
+  const c = value as Record<string, unknown>
+  return (
+    (c.mode === "dynamic" || c.mode === "static") &&
+    typeof c.car === "boolean" &&
+    typeof c.motion === "boolean" &&
+    typeof c.parallax === "boolean" &&
+    typeof c.saver === "boolean"
+  )
 }
 
 const BackgroundSettingsContext =
@@ -62,8 +98,37 @@ export function BackgroundSettingsProvider({
     try {
       const raw = localStorage.getItem(STORAGE_KEY)
       if (raw) {
-        const parsed = JSON.parse(raw) as Partial<BackgroundSettings>
-        return { ...DEFAULTS, ...parsed }
+        const parsed = JSON.parse(raw) as Record<string, unknown>
+        const custom = isValidCustom(parsed.custom) ? parsed.custom : null
+        const initial: BackgroundSettings = {
+          ...DEFAULTS,
+          mode:
+            typeof parsed.mode === "string" &&
+            (parsed.mode === "dynamic" || parsed.mode === "static")
+              ? parsed.mode
+              : DEFAULTS.mode,
+          car: typeof parsed.car === "boolean" ? parsed.car : DEFAULTS.car,
+          motion:
+            typeof parsed.motion === "boolean" ? parsed.motion : DEFAULTS.motion,
+          parallax:
+            typeof parsed.parallax === "boolean"
+              ? parsed.parallax
+              : DEFAULTS.parallax,
+          saver: typeof parsed.saver === "boolean" ? parsed.saver : DEFAULTS.saver,
+          custom,
+        }
+        // Satu kali saat dibuat: kalau kustom tapi custom null, isi custom.
+        if (levelFrom(initial) === "kustom" && initial.custom === null) {
+          initial.custom = {
+            mode: initial.mode,
+            car: initial.car,
+            motion: initial.motion,
+            parallax: initial.parallax,
+            saver: initial.saver,
+            custom: null,
+          }
+        }
+        return initial
       }
     } catch {
       // biarkan default
@@ -109,10 +174,7 @@ export function BackgroundSettingsProvider({
   )
 
   const level = useCallback((): "hemat" | "standar" | "tinggi" | "ultra" | "kustom" => {
-    if (settings.mode === "static") return settings.saver ? "hemat" : "standar"
-    if (!settings.saver && settings.car && settings.motion && settings.parallax) return "ultra"
-    if (!settings.saver && settings.car && settings.motion && !settings.parallax) return "tinggi"
-    return "kustom"
+    return levelFrom(settings)
   }, [settings])
 
   const persist = useCallback(() => {
@@ -141,8 +203,23 @@ export function BackgroundSettingsProvider({
             next = { ...prev, mode: "dynamic", car: true, motion: true, parallax: true, saver: false }
             break
           case "kustom":
-            next = prev
+            if (prev.custom) {
+              next = { ...prev.custom, custom: prev.custom }
+            } else {
+              next = { ...CUSTOM_DEFAULT, custom: null }
+            }
             break
+        }
+        // Simpan snapshot custom saat kombinasi tidak cocok preset mana pun.
+        if (levelFrom(next) === "kustom") {
+          next.custom = {
+            mode: next.mode,
+            car: next.car,
+            motion: next.motion,
+            parallax: next.parallax,
+            saver: next.saver,
+            custom: null,
+          }
         }
         persist()
         return next
@@ -152,8 +229,8 @@ export function BackgroundSettingsProvider({
   )
 
   const reset = useCallback(() => {
-    setSettings(() => {
-      const next = { ...DEFAULTS }
+    setSettings((prev) => {
+      const next = { ...DEFAULTS, custom: prev.custom }
       persist()
       return next
     })
@@ -163,6 +240,16 @@ export function BackgroundSettingsProvider({
     (mode: BackgroundMode) => {
       setSettings((prev) => {
         const next = { ...prev, mode }
+        if (levelFrom(next) === "kustom") {
+          next.custom = {
+            mode: next.mode,
+            car: next.car,
+            motion: next.motion,
+            parallax: next.parallax,
+            saver: next.saver,
+            custom: null,
+          }
+        }
         persist()
         return next
       })
@@ -174,6 +261,16 @@ export function BackgroundSettingsProvider({
     (flag: BackgroundFlag) => {
       setSettings((prev) => {
         const next = { ...prev, [flag]: !prev[flag] }
+        if (levelFrom(next) === "kustom") {
+          next.custom = {
+            mode: next.mode,
+            car: next.car,
+            motion: next.motion,
+            parallax: next.parallax,
+            saver: next.saver,
+            custom: null,
+          }
+        }
         persist()
         return next
       })
@@ -185,6 +282,16 @@ export function BackgroundSettingsProvider({
     (value: boolean) => {
       setSettings((prev) => {
         const next = { ...prev, saver: value }
+        if (levelFrom(next) === "kustom") {
+          next.custom = {
+            mode: next.mode,
+            car: next.car,
+            motion: next.motion,
+            parallax: next.parallax,
+            saver: next.saver,
+            custom: null,
+          }
+        }
         persist()
         return next
       })

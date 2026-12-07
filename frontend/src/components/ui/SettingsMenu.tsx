@@ -1,6 +1,8 @@
 import { useState } from "react"
+import { createPortal } from "react-dom"
 import {
   Car,
+  Droplet,
   Lock,
   Layers,
   MousePointer2,
@@ -66,173 +68,204 @@ export function SettingsMenu() {
           className="pref-chip"
           data-level={currentLevel}
         >
-          {currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)}
+          {currentLevel === "kustom" ? "Custom" : currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1)}
         </span>
       </button>
 
-      {/* Dialog buka/tutup tidak disimpan: selalu tertutup saat dimuat, buka hanya lewat klik di atas. */}
-      <Modal open={open} onClose={() => setOpen(false)} title="Pengaturan">
-        <section>
-          <p className="pref-sec">Kualitas grafik</p>
-          <div
-            className="pref-presets"
-            role="radiogroup"
-            aria-label="Kualitas grafik"
-          >
-            {PRESETS.map(({ name, label, note, pips }) => (
+      {/* Dialog buka/tutup tidak disimpan: selalu tertutup saat dimuat, buka hanya lewat klik di atas.
+          Render lewat portal ke document.body agar position: fixed di .modal-overlay tidak terkurung
+          oleh <aside> yang punya CSS transform. Tombol "Pengaturan" tetap di sidebar. */}
+      {createPortal(
+        <Modal open={open} onClose={() => setOpen(false)} title="Pengaturan">
+          <section>
+            <p className="pref-sec">Kualitas grafik</p>
+            <div
+              className="pref-presets"
+              role="radiogroup"
+              aria-label="Kualitas grafik"
+            >
+              {PRESETS.map(({ name, label, note, pips }) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  data-preset={name}
+                  aria-checked={isPresetActive(name) ? "true" : "false"}
+                  onClick={() => applyPreset(name)}
+                  className="pref-preset"
+                >
+                  <b>{label}</b>
+                  <span className="pref-pips" aria-hidden="true">
+                    {[1, 2, 3, 4].map((i) => (
+                      <i key={i} className={i <= pips ? "on" : ""} />
+                    ))}
+                  </span>
+                  <small>{note}</small>
+                </button>
+              ))}
+              {/* Kartu Custom ke-5: lebar penuh, bagian dari radiogroup yang sama. */}
               <button
-                key={name}
                 type="button"
                 role="radio"
-                data-preset={name}
-                aria-checked={isPresetActive(name) ? "true" : "false"}
-                onClick={() => applyPreset(name)}
-                className="pref-preset"
+                data-preset="custom"
+                aria-checked={currentLevel === "kustom" ? "true" : "false"}
+                onClick={() => applyPreset("kustom")}
+                className="pref-custom"
               >
-                <b>{label}</b>
-                <span className="pref-pips" aria-hidden="true">
-                  {[1, 2, 3, 4].map((i) => (
-                    <i key={i} className={i <= pips ? "on" : ""} />
-                  ))}
+                <span className="pref-custom-ico">
+                  <SlidersHorizontal size={16} aria-hidden="true" />
                 </span>
-                <small>{note}</small>
-              </button>
-            ))}
-          </div>
-          <p
-            id="pref-note"
-            className="bgset-hint"
-            style={{ marginTop: 0.5 }}
-            aria-live="polite"
-          >
-            {PRESETS.find((p) => p.name === currentLevel)?.note ?? ""}
-          </p>
-        </section>
-
-        <section className="space-y-2.5">
-          <p className="pref-sec">Detail</p>
-          <div className="bgset-seg" role="radiogroup" aria-label="Mode latar">
-            <button
-              type="button"
-              role="radio"
-              data-mode="dynamic"
-              aria-checked={settings.mode === "dynamic" ? "true" : "false"}
-              onClick={() => setMode("dynamic")}
-            >
-              <Sparkles size={16} aria-hidden="true" />
-              <span>Dinamis</span>
-            </button>
-            <button
-              type="button"
-              role="radio"
-              data-mode="static"
-              aria-checked={settings.mode === "static" ? "true" : "false"}
-              onClick={() => setMode("static")}
-            >
-              <Layers size={16} aria-hidden="true" />
-              <span>Statis</span>
-            </button>
-          </div>
-
-          {["car", "motion", "parallax"].map((flag) => {
-            const isCar = flag === "car"
-            const isMotion = flag === "motion"
-            return (
-              <div
-                key={flag}
-                className="bgset-row"
-                aria-disabled={staticMode ? "true" : undefined}
-              >
-                <span className="bgset-ico">
-                  {isCar ? (
-                    <Car size={16} aria-hidden="true" />
-                  ) : isMotion ? (
-                    <Sparkles size={16} aria-hidden="true" />
-                  ) : (
-                    <MousePointer2 size={16} aria-hidden="true" />
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <b>
-                    {isCar ? "Mobil lewat" : isMotion ? "Animasi latar" : "Ikuti kursor"}
-                  </b>
+                <div className="flex-1 min-w-0">
+                  <b>Custom</b>
                   <small>
-                    {isCar
-                      ? "Hanya di latar UNISKA"
-                      : isMotion
-                        ? "Awan, bendera, pohon, burung, CCTV"
-                        : "Latar bergeser mengikuti mouse"}
+                    Atur sendiri di bagian Detail. Pilihanmu disimpan dan bisa
+                    dipilih lagi.
                   </small>
-                </span>
-                <button
-                  type="button"
-                  role="switch"
-                  data-flag={flag}
-                  aria-label={
-                    isCar
-                      ? "Mobil lewat"
-                      : isMotion
-                        ? "Animasi latar"
-                        : "Ikuti kursor"
-                  }
-                  aria-checked={settings[flag as "car" | "motion" | "parallax"] ? "true" : "false"}
-                  disabled={staticMode}
-                  onClick={() => setFlag(flag as "car" | "motion" | "parallax")}
-                  className="bgset-switch"
-                />
-              </div>
-            )
-          })}
+                </div>
+              </button>
+            </div>
+            <p
+              id="pref-note"
+              className="bgset-hint"
+              style={{ marginTop: 0.5 }}
+              aria-live="polite"
+            >
+              {currentLevel === "kustom"
+                ? "Pilihanmu sendiri. Ubah di bagian Detail; disimpan dan bisa dipilih lagi kapan saja."
+                : PRESETS.find((p) => p.name === currentLevel)?.note ?? ""}
+            </p>
+          </section>
 
-          <div className="bgset-row">
-            <span className="bgset-ico">
-              <Lock size={16} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <b>Efek kaca (blur)</b>
-              <small>Matikan agar scroll lebih ringan</small>
-            </span>
+          <section className="space-y-2.5">
+            <p className="pref-sec">Detail</p>
+            <div className="bgset-seg" role="radiogroup" aria-label="Mode latar">
+              <button
+                type="button"
+                role="radio"
+                data-mode="dynamic"
+                aria-checked={settings.mode === "dynamic" ? "true" : "false"}
+                onClick={() => setMode("dynamic")}
+              >
+                <Sparkles size={16} aria-hidden="true" />
+                <span>Dinamis</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                data-mode="static"
+                aria-checked={settings.mode === "static" ? "true" : "false"}
+                onClick={() => setMode("static")}
+              >
+                <Layers size={16} aria-hidden="true" />
+                <span>Statis</span>
+              </button>
+            </div>
+
+            {["car", "motion", "parallax"].map((flag) => {
+              const isCar = flag === "car"
+              const isMotion = flag === "motion"
+              return (
+                <div
+                  key={flag}
+                  className="bgset-row"
+                  aria-disabled={staticMode ? "true" : undefined}
+                >
+                  <span className="bgset-ico">
+                    {isCar ? (
+                      <Car size={16} aria-hidden="true" />
+                    ) : isMotion ? (
+                      <Sparkles size={16} aria-hidden="true" />
+                    ) : (
+                      <MousePointer2 size={16} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <b>
+                      {isCar ? "Mobil lewat" : isMotion ? "Animasi latar" : "Ikuti kursor"}
+                    </b>
+                    <small>
+                      {isCar
+                        ? "Hanya di latar UNISKA"
+                        : isMotion
+                          ? "Awan, bendera, pohon, burung, CCTV"
+                          : "Latar bergeser mengikuti mouse"}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    data-flag={flag}
+                    aria-label={
+                      isCar
+                        ? "Mobil lewat"
+                        : isMotion
+                          ? "Animasi latar"
+                          : "Ikuti kursor"
+                    }
+                    aria-checked={
+                      settings[flag as "car" | "motion" | "parallax"]
+                        ? "true"
+                        : "false"
+                    }
+                    disabled={staticMode}
+                    onClick={() => setFlag(flag as "car" | "motion" | "parallax")}
+                    className="bgset-switch"
+                  />
+                </div>
+              )
+            })}
+
+            <div className="bgset-row">
+              <span className="bgset-ico">
+                <Droplet size={16} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b>Efek kaca (blur)</b>
+                <small>Matikan agar scroll lebih ringan</small>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Efek kaca (blur)"
+                aria-checked={blurOn ? "true" : "false"}
+                onClick={() => setSaver(!blurOn)}
+                className="bgset-switch"
+              />
+            </div>
+          </section>
+
+          {reducedMode && (
+            <p id="bgset-reduced" className="bgset-hint">
+              Perangkat Anda meminta gerak dikurangi, jadi semua latar diam.
+            </p>
+          )}
+          <div className="bgset-lock">
+            <Lock size={16} aria-hidden="true" />
+            <p className="bgset-hint">
+              Berlaku untuk halaman dashboard. Landing, Login, Register, dan 404
+              selalu dinamis dan tidak terpengaruh.
+            </p>
+          </div>
+
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-900/[0.06] pt-4">
             <button
               type="button"
-              role="switch"
-              aria-label="Efek kaca (blur)"
-              aria-checked={blurOn ? "true" : "false"}
-              onClick={() => setSaver(!blurOn)}
-              className="bgset-switch"
-            />
+              onClick={() => reset()}
+              className="btn-secondary px-3.5 py-2 text-sm"
+            >
+              Atur ulang ke Standar
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="btn-primary px-4 py-2 text-sm"
+            >
+              Selesai
+            </button>
           </div>
-        </section>
-
-        {reducedMode && (
-          <p id="bgset-reduced" className="bgset-hint">
-            Perangkat Anda meminta gerak dikurangi, jadi semua latar diam.
-          </p>
-        )}
-        <div className="bgset-lock">
-          <Lock size={16} aria-hidden="true" />
-          <p className="bgset-hint">
-            Berlaku untuk halaman dashboard. Landing, Login, Register, dan 404
-            selalu dinamis dan tidak terpengaruh.
-          </p>
-        </div>
-
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-slate-900/[0.06] pt-4">
-          <button
-            type="button"
-            onClick={() => reset()}
-            className="btn-secondary px-3.5 py-2 text-sm"
-          >
-            Atur ulang ke Standar
-          </button>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="btn-primary px-4 py-2 text-sm"
-          >
-            Selesai
-          </button>
-        </div>
-      </Modal>
+        </Modal>,
+        document.body,
+      )}
     </div>
   )
 }
