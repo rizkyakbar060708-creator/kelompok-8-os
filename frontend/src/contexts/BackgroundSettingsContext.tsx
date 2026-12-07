@@ -15,6 +15,7 @@ export interface BackgroundSettings {
   car: boolean
   motion: boolean
   parallax: boolean
+  saver: boolean
 }
 
 export interface EffectiveBackground {
@@ -31,6 +32,10 @@ export interface BackgroundSettingsContextType {
   effective: (isPublic: boolean) => EffectiveBackground
   setMode: (mode: BackgroundMode) => void
   setFlag: (flag: BackgroundFlag) => void
+  setSaver: (value: boolean) => void
+  level: () => "hemat" | "standar" | "tinggi" | "ultra" | "kustom"
+  applyPreset: (name: "hemat" | "standar" | "tinggi" | "ultra" | "kustom") => void
+  reset: () => void
 }
 
 const STORAGE_KEY = "campuscare.bg.v1"
@@ -40,6 +45,7 @@ const DEFAULTS: BackgroundSettings = {
   car: true,
   motion: true,
   parallax: true,
+  saver: false,
 }
 
 const BackgroundSettingsContext =
@@ -102,6 +108,13 @@ export function BackgroundSettingsProvider({
     [reduced, settings]
   )
 
+  const level = useCallback((): "hemat" | "standar" | "tinggi" | "ultra" | "kustom" => {
+    if (settings.mode === "static") return settings.saver ? "hemat" : "standar"
+    if (!settings.saver && settings.car && settings.motion && settings.parallax) return "ultra"
+    if (!settings.saver && settings.car && settings.motion && !settings.parallax) return "tinggi"
+    return "kustom"
+  }, [settings])
+
   const persist = useCallback(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
@@ -109,6 +122,42 @@ export function BackgroundSettingsProvider({
       // biarkan gagal tanpa mematikan UI
     }
   }, [settings])
+
+  const applyPreset = useCallback(
+    (name: "hemat" | "standar" | "tinggi" | "ultra" | "kustom") => {
+      setSettings((prev) => {
+        let next: BackgroundSettings
+        switch (name) {
+          case "hemat":
+            next = { ...prev, mode: "static", car: false, motion: false, parallax: false, saver: true }
+            break
+          case "standar":
+            next = { ...prev, mode: "static", car: false, motion: false, parallax: false, saver: false }
+            break
+          case "tinggi":
+            next = { ...prev, mode: "dynamic", car: true, motion: true, parallax: false, saver: false }
+            break
+          case "ultra":
+            next = { ...prev, mode: "dynamic", car: true, motion: true, parallax: true, saver: false }
+            break
+          case "kustom":
+            next = prev
+            break
+        }
+        persist()
+        return next
+      })
+    },
+    [persist]
+  )
+
+  const reset = useCallback(() => {
+    setSettings(() => {
+      const next = { ...DEFAULTS }
+      persist()
+      return next
+    })
+  }, [persist])
 
   const setMode = useCallback(
     (mode: BackgroundMode) => {
@@ -132,12 +181,27 @@ export function BackgroundSettingsProvider({
     [persist]
   )
 
+  const setSaver = useCallback(
+    (value: boolean) => {
+      setSettings((prev) => {
+        const next = { ...prev, saver: value }
+        persist()
+        return next
+      })
+    },
+    [persist]
+  )
+
   const value: BackgroundSettingsContextType = {
     settings,
     reduced,
     effective,
     setMode,
     setFlag,
+    setSaver,
+    level,
+    applyPreset,
+    reset,
   }
 
   return (

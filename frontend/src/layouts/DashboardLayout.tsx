@@ -29,7 +29,7 @@ import { useState } from "react"
 import ClassroomBackground from "../components/ui/ClassroomBackground"
 import SecurityBackground from "../components/ui/SecurityBackground"
 import UniskaBackground from "../components/ui/UniskaBackground"
-import { BackgroundSettingsPanel } from "../components/ui/BackgroundSettingsPanel"
+import { SettingsMenu } from "../components/ui/SettingsMenu"
 import Reveal from "../components/ui/Reveal"
 import RevealList, { RevealItem } from "../components/ui/RevealList"
 
@@ -177,7 +177,7 @@ function DashboardLayoutInner() {
   const navigate = useNavigate()
   const location = useLocation()
   const { summary } = useComplaintSummary()
-  const { effective } = useBackgroundSettings()
+  const { settings, effective } = useBackgroundSettings()
   const initial = user?.username?.slice(0, 1).toUpperCase() || "U"
 
   const activeRouteCategory = categoryForPath(location.pathname)
@@ -198,7 +198,6 @@ function DashboardLayoutInner() {
   // lewat data-bg-* yang sudah ditulis di pembungkus di bawah). Geraknya
   // dimatikan lewat CSS saat mode Statis, bukan prop `still`.
   const showUniska = !showClassroomScene && !showSecurityScene
-  const showScene = true
 
   // Satu grup kategori terbuka dalam satu waktu. Inisialisasi dari route
   // aktif supaya masuk ke route kategori langsung membuka grupnya; key juga
@@ -219,24 +218,14 @@ function DashboardLayoutInner() {
     // belakang background .app-shell, plus kaca sedikit lebih pekat supaya
     // teks tetap terbaca di atas ilustrasi.
     <div
-      className={`app-shell relative overflow-x-hidden ${showScene ? "app-shell-scene" : ""}`}
+      className="app-shell app-shell-scene relative overflow-x-hidden"
       data-bg-car={eff.car}
       data-bg-motion={eff.motion}
       data-bg-parallax={eff.parallax}
       data-bg-mode={eff.mode}
       data-bg-locked={eff.locked ? "true" : "false"}
+      data-saver={settings.saver ? "on" : "off"}
     >
-      {/* Orb dilewati di scene bergambar: warna biru/ungu/pink/amber/cyan di
-          atas ilustrasi membuatnya keruh. */}
-      {!showScene && (
-        <>
-          <div className="orb fixed right-[-9rem] top-[-8rem] h-[28rem] w-[28rem] bg-blue-500/30" />
-          <div className="orb fixed bottom-[-10rem] left-[-9rem] h-[26rem] w-[26rem] bg-violet-500/25" />
-          <div className="orb fixed left-[42%] top-[22%] h-[22rem] w-[22rem] bg-pink-400/25" />
-          <div className="orb fixed right-[18%] bottom-[6%] h-[20rem] w-[20rem] bg-amber-300/25" />
-          <div className="orb fixed left-[12%] top-[58%] h-[18rem] w-[18rem] bg-cyan-400/20" />
-        </>
-      )}
 
       {showClassroomScene && (
         <ClassroomBackground parallax={eff.parallax === "on"} />
@@ -334,8 +323,8 @@ function DashboardLayoutInner() {
           </div>
         </nav>
 
-        {/* SATU-SATUNAHA tambahan di sidebar: panel pengaturan latar. */}
-        <BackgroundSettingsPanel />
+        {/* SATU-SATUNAHA tambahan di sidebar: menu pengaturan latar. */}
+        <SettingsMenu key={location.pathname} />
 
         <div className="glass-card glass-card-hover m-3 rounded-2xl p-3">
           <Reveal delay={REVEAL_STAGGER * 2}>
