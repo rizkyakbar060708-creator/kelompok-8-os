@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useEffect, useRef } from "react"
 import { X } from "lucide-react"
 
 interface ModalProps {
@@ -20,14 +20,29 @@ function Modal({
 }: ModalProps) {
   const modalRef = useRef<HTMLDivElement>(null)
 
-  const handleKeydown = useCallback(
-    (event: KeyboardEvent) => {
-      if (!open || !modalRef.current) {
+  // onClose sering dibuat ulang tiap render. Disimpan di ref supaya effect
+  // fokus di bawah hanya jalan saat modal dibuka, bukan tiap kali user mengetik.
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    const selector =
+      "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (!modalRef.current) {
         return
       }
 
       if (event.key === "Escape") {
-        onClose()
+        onCloseRef.current()
         return
       }
 
@@ -35,9 +50,7 @@ function Modal({
         return
       }
 
-      const focusable = modalRef.current.querySelectorAll<HTMLElement>(
-        "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-      )
+      const focusable = modalRef.current.querySelectorAll<HTMLElement>(selector)
 
       if (focusable.length === 0) {
         return
@@ -55,28 +68,17 @@ function Modal({
         event.preventDefault()
         first.focus()
       }
-    },
-    [open, onClose],
-  )
-
-  useEffect(() => {
-    if (!open) {
-      return
     }
 
     document.addEventListener("keydown", handleKeydown)
     document.body.style.overflow = "hidden"
-
-    const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
-      "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-    )
-    focusable?.[0]?.focus()
+    modalRef.current?.querySelector<HTMLElement>(selector)?.focus()
 
     return () => {
       document.removeEventListener("keydown", handleKeydown)
       document.body.style.overflow = ""
     }
-  }, [open, handleKeydown])
+  }, [open])
 
   if (!open) {
     return null
